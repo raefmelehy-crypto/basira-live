@@ -1,4 +1,4 @@
-const CACHE='basira-f8c94bab2fc6';
+const CACHE='basira-644ae42ef788';
 const files=['./','index.html','style.css','app.js','core.js','storage.js','bank.js','advanced-behaviors.js','app.webmanifest','station.webp','face-1.webp','face-2.webp','face-3.webp','hero-art.webp','shell.js','shell.css','basira-arabic.woff','app-icon-192-v2.png','app-icon-512-v2.png','apple-touch-icon-v2.png','favicon-32-v2.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(files))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('basira-')&&key!==CACHE).map(key=>caches.delete(key))))));

@@ -44,7 +44,7 @@ export function forecastItem(index,difficulty){
  const early=2+index%5, late=3+(index*3)%5, absent=2+(index*2)%5;
  const extra=difficulty===1?0:2+index%3;
  const n=early+late+absent+extra;
- return {id:'f'+index,evidence:`في ${n} حالات مشابهة أُعلن عن بدء أعمال محطة. بدأت خلال الأسبوع الأول في ${early+extra} حالات، وفي الأسبوع الثاني في ${late} حالات. وفي ${absent} حالات لم تبدأ خلال أسبوعين.${difficulty===3?' الإعلان الجديد يخلو من موعد ملزم، مثل الحالات السابقة.':''}`,question:'وزّع احتمالات بدء الأعمال على النوافذ الثلاث.',weights:[early+extra,late,absent],explanation:'ابدأ بالمعدل المرجعي لكل نافذة. التوقع يتعلق بحالة تُسحب من هذه المجموعة، ولذلك تمثل تكرارات الحالات التوزيع المرجعي.'};
+ return {id:'f'+index,evidence:`عدد الحالات المشابهة: ${n}.\nبدأت الأعمال خلال الأسبوع الأول: ${early+extra}.\nبدأت خلال الأسبوع الثاني: ${late}.\nلم تبدأ خلال أسبوعين: ${absent}.${difficulty===3?'\nالإعلان الجديد لا يحدد موعدًا مؤكدًا، مثل الحالات السابقة.':''}`,question:'متى قد تبدأ أعمال المحطة؟',weights:[early+extra,late,absent],explanation:'في هذا التمرين نختار حالة من هذه الحالات بفرص متساوية. اقسم عدد الحالات في كل فترة على العدد الكلي؛ هذا هو الاحتمال الذي نقارن به تقديرك.'};
 }
 
 // Moves the correct option to a given slot, so its position does not follow the question type.
@@ -100,9 +100,9 @@ export function updateItem(index, difficulty) {
   prior:successes,
   positiveSuccess,
   positiveFailure,
-  evidence:`في 100 موعد مشابه، وصلت الشحنة قبل الساعة السادسة في ${successes} موعدًا، وتأخرت في ${failures} موعدًا.`,
+  evidence:`هذه نتائج 100 شحنة مشابهة:\nوصلت قبل السادسة: ${successes}.\nتأخرت: ${failures}.`,
   update:`وصلت رسالة ${signal}. في السجل نفسه، ظهرت هذه الرسالة في ${positiveSuccess} حالة من حالات الوصول في الموعد، وفي ${positiveFailure} حالة من حالات التأخر.`,
-  explanation:`بعد وصول الرسالة، قارن الحالات التي ظهرت فيها الرسالة فقط. عددها ${positiveSuccess+positiveFailure} حالة، ووصلت الشحنة في الموعد في ${positiveSuccess} منها. استبعاد الحالات التي لم تظهر فيها الرسالة يحدّث المجموعة المرجعية على أساس الدليل.`
+  explanation:`بعد وصول الرسالة، قارن الحالات التي ظهرت فيها الرسالة فقط. عددها ${positiveSuccess+positiveFailure} حالة، ووصلت الشحنة في الموعد في ${positiveSuccess} منها. هذه هي الحالات التي تساعدك على تقدير احتمال الوصول بعد الرسالة الجديدة.`
  };
 }
 
