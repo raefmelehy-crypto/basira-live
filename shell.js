@@ -17,6 +17,10 @@ async function copy(){
 document.getElementById('copy-app').addEventListener('click',copy);
 document.getElementById('share-app').addEventListener('click',async()=>{
  if(!navigator.share){await copy();return;}
- try{await navigator.share({title:'بصيرة | مساحة لذهنك',text:'تمارين قصيرة للذاكرة وفهم المواقف، على مهل.',url});}
+ try{await navigator.share({title:'بصيرة | رائف المليحي | الإصدار ١',text:'بصيرة من رائف المليحي، الإصدار ١. تمارين قصيرة للذاكرة وفهم المواقف، على مهل.',url});}
  catch(error){if(error.name!=='AbortError')status.textContent='المشاركة ما كملتش. تقدر تنسخ الرابط بدلًا منها.';}
 });
+
+// The decorative film is opt-in, silent, and rests when the app is hidden.
+document.addEventListener('visibilitychange',()=>{if(document.hidden)document.getElementById('basira-intro')?.pause();});
+window.addEventListener('pagehide',()=>document.getElementById('basira-intro')?.pause());

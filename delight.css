@@ -1,0 +1,25 @@
+/* Basira delight v1: sound control in the install and share dialog, gentle home motion. */
+
+.delight-sound h3{margin:0 0 5px}
+.delight-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.delight-row button{flex:1 1 150px;min-height:44px}
+#sound-toggle[aria-pressed="true"]{color:#fff;background:#34465e;border-color:#34465e}
+.delight-status{min-height:24px;margin:8px 0 0}
+.delight-status:empty{min-height:0;margin:0}
+
+/* Motion only for people who have not asked for less. */
+@media (prefers-reduced-motion:no-preference){
+ .hero{animation:delight-hero-in .7s cubic-bezier(.2,.7,.2,1) both}
+ .hero-text>*{animation:delight-rise .6s ease-out both}
+ .hero-text>:nth-child(2){animation-delay:.08s}
+ .hero-text>:nth-child(3){animation-delay:.16s}
+ .hero-text>:nth-child(4){animation-delay:.24s}
+ /* The sculpture drifts a few pixels, then rests. It exists only on the home screen. */
+ .hero-art{transform:scale(1.03);animation:delight-in .9s ease-out both,delight-float 7s ease-in-out .9s 4 alternate}
+ .delight-hidden .hero-art,.delight-hidden .hero,.delight-hidden .hero-text>*{animation-play-state:paused}
+}
+
+@keyframes delight-hero-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes delight-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes delight-in{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1.03)}}
+@keyframes delight-float{from{transform:scale(1.03) translateY(0)}to{transform:scale(1.03) translateY(-1.2%)}}

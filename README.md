@@ -1,5 +1,5 @@
-# بصيرة | مساحة لذهنك
+# بصيرة · الإصدار ١
 
-ملفات الموقع العامة فقط. نتائج التدريب محفوظة محليًا على جهاز المستخدم ولا تُرفع إلى هذا المستودع.
+https://raefmelehy-crypto.github.io/basira-live/
 
-Release source: 65f79330a562e2f9d7f676c77f2445f42a52e27c. All 13 source checks passed, including refreshing deployment files despite a stale browser HTTP cache. Runtime updates deploy automatically from main/root through GitHub Pages. Private project notes stay separate. Font attribution and SIL Open Font License: FONT-LICENSE.txt.
+Public static distribution. Release 1 for Raef El-Melehy. Source release 069f8032c2a4c111a1d48f2afd54cfd828f7896b. Includes signed 3D share card, optional Egyptian Arabic welcome and chime, and opt-in silent emblem film. No runtime service keys. Core checks: 13 passing.
