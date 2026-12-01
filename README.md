@@ -1,5 +1,5 @@
-# بصيرة
+# بصيرة | مساحة لذهنك
 
-ملفات النشر العامة لتطبيق بصيرة. لا يحتوي هذا المستودع على سجلات التدريب أو بيانات المستخدم. تُحفظ نتائج التدريب على جهاز المستخدم.
+ملفات الموقع العامة فقط. نتائج التدريب محفوظة محليًا على جهاز المستخدم ولا تُرفع إلى هذا المستودع.
 
-Release based on basira-coach fcc04c813b7be147068ed939855c0a2ac1bf1ebf. All 11 source tests passed. GitHub Pages distribution adds a restrictive CSP meta tag and updates the service-worker content hash.
+Published release: c79a73228a4679a19488942742c4a7417f1d8da2. Independently built with all 11 source tests passing. Runtime updates deploy automatically from main/root through GitHub Pages. Private project notes are maintained separately. Font attribution and SIL Open Font License are in FONT-LICENSE.txt.

@@ -1,0 +1,11 @@
+@font-face{font-family:BasiraArabic;src:url('./basira-arabic.woff') format('woff');font-style:normal;font-weight:100 900;font-display:swap}
+:root{font-family:BasiraArabic,system-ui,sans-serif}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.brand img{width:44px;height:44px;object-fit:cover;border-radius:13px;box-shadow:0 4px 12px #283b4b12}
+header{flex-wrap:wrap}nav{flex-wrap:wrap;justify-content:flex-start}
+#app-dialog{font:inherit;color:#243547;background:#fffdf9;border:1px solid #e1dacf;border-radius:26px;padding:clamp(20px,5vw,32px);width:min(570px,calc(100% - 28px));max-height:85dvh;overflow:auto;box-shadow:0 22px 100px #26384b30}
+#app-dialog::backdrop{background:#20304270;backdrop-filter:blur(5px)}
+.tools-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}.tools-top img{border-radius:18px}
+#app-dialog h2{font-size:26px}#app-dialog h3{font-size:18px;margin:0 0 5px}#app-dialog p{color:#56616d;font-size:15px;line-height:1.9}.install-note{margin-top:16px;padding:14px 16px;border-radius:16px;background:#f6f2eb}.install-note p{margin-bottom:0}
+#app-dialog button{min-height:44px}#app-dialog input{font:inherit;font-size:13px;width:100%;padding:12px;border:1px solid #d8d2c9;border-radius:12px;background:#faf8f4;color:#334d6b}.link-label{display:block;margin-top:20px;font-size:13px;color:#56616d}#tools-status{min-height:28px;margin-top:10px}
+@media(max-width:550px){header{row-gap:12px}header nav{width:100%;justify-content:space-between}header nav button{padding:8px 9px;font-size:13px;min-height:44px}.brand{font-size:24px}#app-dialog .row{align-items:stretch}#app-dialog .row button{flex:1}}

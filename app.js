@@ -21,8 +21,8 @@ function save(entry){
 }
 function updateStorageStatus(){
  document.querySelector('footer').textContent=state.warning
-  ?'بصيرة · تعذر تأكيد حفظ التقدّم على هذا الجهاز'
-  :'بصيرة · تقدّمك محفوظ على هذا الجهاز';
+  ?'بصيرة · لم نتأكد من حفظ تقدّمك على هذا الجهاز'
+  :'بصيرة · تقدّمك محفوظ على هذا الجهاز وحده';
 }
 function render(markup,focus=true){
  screen.innerHTML=markup;
@@ -40,9 +40,20 @@ function memoryNext(){
  return [0,1,2].filter(i=>state.memory[i]?.due<=now).sort((a,b)=>state.memory[a].due-state.memory[b].due)[0] ??
   [0,1,2].find(i=>!state.memory[i]);
 }
+// Decorative pictures for the skill cards. They use the app's own images and shapes only.
+const lazy='alt="" decoding="async"';
+const cardArt={
+ memory:`<span class="art art-faces" aria-hidden="true">${['face-1.webp','face-2.webp','face-3.webp'].map(file=>`<img src="./${file}" ${lazy}>`).join('')}</span>`,
+ events:`<span class="art art-photo" aria-hidden="true"><img src="./station.webp" ${lazy}></span>`,
+ patterns:`<span class="art art-tokens" aria-hidden="true"><span class="tile"><span class="token circle"></span></span><span class="tile"><span class="token square color-1"></span></span><span class="tile"><span class="token triangle"></span></span><span class="tile unknown">؟</span></span>`,
+ behavior:`<span class="art art-pair" aria-hidden="true"><img src="./face-2.webp" ${lazy}><i></i><img src="./face-3.webp" ${lazy}></span>`,
+ forecast:`<span class="art art-photo" aria-hidden="true"><img src="./station.webp" ${lazy}><span class="art-weeks"><span></span><span></span><span></span></span></span>`,
+ updates:`<span class="art art-wide" aria-hidden="true"><span class="art-dial"></span></span>`
+};
 function home(focus){
- render(`<section class="hero"><div><p class="eyebrow">مدربك الذهني الشخصي</p><h1>بصيرة</h1><p>افتكر مَن قابلت، لاحظ ما تغيّر، ودرّب حدسك على تحديد الموعد.</p><button id="start" class="primary">ابدأ التدريب</button></div></section>
- <section class="section"><h2>اختر مهارة</h2><div class="grid">${Object.entries(skills).map(([id,[title,description]])=>`<button class="card" id="${id}"><strong>${title}</strong><small>${description}</small></button>`).join('')}</div></section>`,focus);
+ render(`<section class="hero"><div class="hero-text"><p class="eyebrow">تمارين قصيرة للذاكرة والتفكير</p><h1>بصيرة</h1><p>دقائق هادئة كل يوم: تتذكّر الوجوه، وتلاحظ الأنماط، وتقدّر ما قد يحدث.</p><div class="hero-actions"><button id="start" class="primary">ابدأ تمرين اليوم</button><p class="suggest">المقترح الآن: <b>${skills[recommend()][0]}</b></p></div></div><div class="hero-art" aria-hidden="true"></div></section>
+ <ol class="steps"><li><b>١</b><div><strong>تمرين قصير</strong><p>اختر مهارة، أو ابدأ بالتمرين المقترح.</p></div></li><li><b>٢</b><div><strong>إجابة واضحة</strong><p>بعد كل إجابة ترى سببها بهدوء.</p></div></li><li><b>٣</b><div><strong>تذكّر في وقته</strong><p>تعود الوجوه إليك بعد فترات تطول تدريجيًا.</p></div></li></ol>
+ <section class="section"><div class="section-head"><h2>اختر تمرينًا</h2><p>كل تمرين قصير ويمكن إنهاؤه في جلسة واحدة.</p></div><div class="grid">${Object.entries(skills).map(([id,[title,description]])=>`<button class="card" id="${id}">${cardArt[id]}<span class="card-body"><strong>${title}</strong><small>${description}</small><span class="go">ابدأ</span></span></button>`).join('')}</div></section>`,focus);
  for(const id of Object.keys(skills))on(id,()=>exercise(id));
  on('start',()=>exercise(recommend()));
 }
@@ -51,16 +62,16 @@ function recommend(){
  return ['events','patterns','behavior','forecast','updates'].sort((a,b)=>recent(state.history,a).length-recent(state.history,b).length)[0];
 }
 function frame(skill,body){
- render(`<section class="panel"><p class="eyebrow">${skills[skill][0]} · المستوى ${digits(currentAttempt.difficulty)}</p>${body}</section>`);
+ render(`<section class="panel"><p class="eyebrow">${skills[skill][0]}</p>${body}</section>`);
 }
 function feedback(skill,entry,title,explanation){
  save(entry);
- showFeedback(title,explanation);
+ showFeedback(title,explanation,entry.correct?'good':'try');
 }
-function showFeedback(title,explanation){
+function showFeedback(title,explanation,tone='good'){
  const container=screen.querySelector('.panel');
  for(const control of container.querySelectorAll('button,input'))control.disabled=true;
- container.insertAdjacentHTML('beforeend',`<div class="answer" role="status"><strong>${title}</strong><p>${digits(explanation)}</p></div><div class="row"><button class="primary" id="continue">التدريب التالي</button><button id="review">تقدّمك</button></div>${state.warning?'<p>تعذر حفظ التقدّم على هذا الجهاز.</p>':''}`);
+ container.insertAdjacentHTML('beforeend',`<div class="answer ${tone}" role="status"><strong>${title}</strong><p>${digits(explanation)}</p></div><div class="row"><button class="primary" id="continue">التمرين التالي</button><button id="review">تقدّمك</button></div>${state.warning?'<p class="note">لم نتمكن من حفظ هذه النتيجة على هذا الجهاز.</p>':''}`);
  on('continue',()=>exercise(recommend()));
  on('review',progress);
  document.querySelector('#continue').focus();
@@ -81,16 +92,20 @@ function memory(difficulty){
  const index=memoryNext();
  if(index===undefined){
   const next=new Date(Math.min(...Object.values(state.memory).map(item=>item.due)));
-  frame('memory',`<h2>المراجعة القادمة</h2><p>${new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium',timeStyle:'short'}).format(next)}</p><button id="switch">تدرّب على مهارة أخرى</button>`);
+  frame('memory',`<h2>لا توجد وجوه للتذكّر الآن</h2><p class="lead">موعد التذكّر القادم: <b>${new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium',timeStyle:'short'}).format(next)}</b></p><p>عُد في هذا الموعد لتتذكّر من رأيتهم. وحتى ذلك الحين، جرّب تمرينًا آخر.</p><div class="row"><button id="switch" class="primary">تمرين آخر</button></div>`);
   on('switch',()=>exercise(recommend()));
   return;
  }
  const previous=state.memory[index];
  const item=memoryItem(index,difficulty,Boolean(previous));
  currentAttempt.itemId=item.id;
- const portrait=`<img class="portrait" alt="وجه الشخصية في مكان اللقاء" src="./${item.image}">`;
+ const delayed=Boolean(previous);
  function recall(){
-  frame('memory',`<h2>${item.question}</h2>${portrait}<form id="recall"><label for="name">إجابتك</label><br><input id="name" autocomplete="off" maxlength="100" required><div class="row"><button class="primary">راجع إجابتي</button></div></form>`);
+  frame('memory',`<span class="badge${delayed?'':' copper'}">${delayed?'تذكّر من لقاء سابق':'تذكّر الآن'}</span>
+   <h2>${delayed?'هل تتذكّر هذا الشخص؟':'ما اسم الشخص الذي رأيته للتو؟'}</h2>
+   <p class="lead">${delayed?'رأيت هذا الوجه في تمرين سابق. اكتب ما تتذكّره من ذلك اللقاء، دون الرجوع إلى أي ملاحظات.':'اكتب الاسم من ذاكرتك كما قرأته قبل لحظات.'}</p>
+   <figure class="person recall-face"><img class="portrait" alt="صورة الشخص المطلوب تذكّره" src="./${item.image}"></figure>
+   <form id="recall"><label for="name">${item.question}</label><input id="name" autocomplete="off" maxlength="100" required><div class="row"><button class="primary">تحقّق من إجابتي</button></div></form>`);
   const attempt={...currentAttempt};
   document.querySelector('#recall').addEventListener('submit',async event=>{
    event.preventDefault();
@@ -108,15 +123,23 @@ function memory(difficulty){
    });
    if(!form.isConnected)return; // the user moved to another screen while waiting
    if(saved){
-    showFeedback(correct?'استرجاع صحيح':'راجع الرابط',item.explanation);
+    showFeedback(correct?'إجابة صحيحة':'ليست هذه الإجابة',item.explanation,correct?'good':'try');
     return;
    }
    updateStorageStatus();
-   showFeedback('رُوجع هذا الوجه في نافذة أخرى','لم تُحفظ هذه الإجابة حتى لا يتغير موعد المراجعة مرتين. '+item.explanation);
+   showFeedback('أجبت عن هذا الوجه في نافذة أخرى','لم نحفظ هذه الإجابة حتى لا تُحسب مرتين. '+item.explanation,'info');
   });
  }
  if(previous){recall();return;}
- frame('memory',`<h2>تعرّف على الشخصية</h2>${portrait}<p class="evidence">${item.study}</p><p>كوّن صورة ذهنية تجمع الاسم بالمكان وتفصيلة من المشهد.</p><button class="primary" id="recall-next">جاهز للاسترجاع</button>`);
+ // The bank writes the study card as "name · place · detail"; show each part on its own.
+ const [name,place,detail]=item.study.split(' · ');
+ const facts=detail===undefined?`<p class="evidence">${item.study}</p>`:
+  `<dl class="facts"><div><dt>مكان اللقاء</dt><dd>${place}</dd></div><div><dt>تفصيلة تساعدك على التذكّر</dt><dd>${detail}</dd></div></dl>`;
+ frame('memory',`<span class="badge copper">لقاء جديد</span><h2>تعرّف على هذا الشخص</h2>
+  <figure class="person"><img class="portrait" alt="صورة ${name}" src="./${item.image}"><figcaption><span class="tag">الاسم</span><strong class="person-name">${name}</strong></figcaption></figure>
+  ${facts}
+  <ol class="how"><li>اقرأ الاسم جيدًا وانظر إلى الوجه.</li><li>اربط الاسم بمكان اللقاء وبالتفصيلة.</li><li>عندما تشعر أنك حفظت الاسم، اضغط «جاهز».</li></ol>
+  <div class="row"><button class="primary" id="recall-next">جاهز</button></div>`);
  on('recall-next',recall);
 }
 function choices(skill,item){
@@ -124,18 +147,20 @@ function choices(skill,item){
  frame(skill,`<h2>${item.question}</h2><p class="evidence" dir="${skill==='patterns'?'ltr':'rtl'}">${digits(item.evidence)}</p><div class="choices">${item.options.map((opt,i)=>`<button id="option-${i}">${digits(opt)}</button>`).join('')}</div>`);
  item.options.forEach((_,i)=>on('option-'+i,()=>{
   const correct=i===item.answer;
-  feedback(skill,{skill,correct},correct?'إجابة صحيحة':'راجع الدليل',item.explanation);
+  feedback(skill,{skill,correct},correct?'إجابة صحيحة':'ليست الإجابة الأفضل',item.explanation);
  }));
 }
 function forecast(item){
  currentAttempt.itemId=item.id;
- frame('forecast',`<h2>${item.question}</h2><video class="scene" controls playsinline preload="none" poster="./station.webp" aria-label="مشهد محطة القطار، بلا صوت" src="./station.mp4"></video><p class="evidence">${digits(item.evidence)}</p><form id="forecast-form">${labels.map((label,i)=>`<label class="range" for="prob-${i}"><input type="range" id="prob-${i}" min="0" max="100" value="${[40,35,25][i]}"><span>${label}</span><output id="out-${i}"></output></label>`).join('')}<p id="total" aria-live="polite"></p><button id="forecast-submit" class="primary">اعتمد توقّعي</button></form>`);
+ frame('forecast',`<h2>${item.question}</h2><video class="scene" controls playsinline preload="none" poster="./station.webp" aria-label="مشهد محطة القطار، دون صوت" src="./station.mp4"></video><p class="evidence">${digits(item.evidence)}</p><form id="forecast-form"><p class="lead">وزّع ١٠٠٪ على المواعيد الثلاثة حسب ما تراه أقرب.</p>${labels.map((label,i)=>`<label class="range" for="prob-${i}"><span>${label}</span><input type="range" id="prob-${i}" min="0" max="100" value="${[40,35,25][i]}"><output id="out-${i}"></output></label>`).join('')}<p id="total" aria-live="polite"></p><div class="row"><button id="forecast-submit" class="primary">اعتمد تقديري</button></div></form>`);
  const inputs=labels.map((_,i)=>document.getElementById('prob-'+i));
  const update=()=>{
   const values=inputs.map(input=>Number(input.value));
   values.forEach((value,i)=>document.getElementById('out-'+i).textContent=digits(value)+'٪');
   const sum=values.reduce((a,b)=>a+b,0);
-  document.querySelector('#total').textContent='المجموع '+digits(sum)+'٪ · المطلوب ١٠٠٪';
+  const total=document.querySelector('#total');
+  total.textContent=sum===100?'المجموع ١٠٠٪، يمكنك الاعتماد الآن':'المجموع الآن '+digits(sum)+'٪، اجعله ١٠٠٪';
+  total.classList.toggle('off',sum!==100);
   document.querySelector('#forecast-submit').disabled=sum!==100;
   return values;
  };
@@ -149,8 +174,9 @@ function forecast(item){
   let draw=Math.random()*total;
   const outcome=item.weights.findIndex(weight=>(draw-=weight)<0);
   feedback('forecast',{skill:'forecast',correct:values.every((p,i)=>Math.abs(p-reference[i])<=12),probabilities:values,outcome,reference,brier:brier(values[0]+values[1],outcome<2),timing:timingScore(values,outcome)},
-   'نتيجة الحالة المحاكاة: '+labels[outcome],
-   item.explanation+' التوزيع المرجعي بالترتيب: '+reference.map(p=>num.format(p)+'٪').join('، ')+'.');
+   'ما حدث في هذه المرة: '+labels[outcome],
+   (values.every((p,i)=>Math.abs(p-reference[i])<=12)?'تقديرك قريب من المعطيات. ':'تقديرك بعيد عن المعطيات. ')+
+   item.explanation+' التقدير الأقرب للمعطيات بالترتيب: '+reference.map(p=>num.format(p)+'٪').join('، ')+'.');
  });
 }
 function exercise(skill){
@@ -170,14 +196,24 @@ function exercise(skill){
  }
 }
 function progress(){
- const rate=entries=>entries.length?num.format(100*entries.filter(entry=>entry.correct).length/entries.length)+'٪':'بانتظار المحاولات';
- const mean=(entries,key)=>entries.length?num.format(entries.reduce((sum,entry)=>sum+entry[key],0)/entries.length):'بانتظار المحاولات';
+ const share=entries=>entries.length?100*entries.filter(entry=>entry.correct).length/entries.length:null;
+ const rate=entries=>entries.length?Math.round(share(entries)).toLocaleString('ar-EG')+'٪':'لا توجد محاولات بعد';
+ const mean=(entries,key)=>{
+  const scored=entries.filter(entry=>Number.isFinite(entry[key]));
+  return scored.length?num.format(scored.reduce((sum,entry)=>sum+entry[key],0)/scored.length):'لا توجد درجات كافية بعد';
+ };
  const forecasts=recent(state.history,'forecast');
- render(`<section class="panel"><h2>تقدّمك</h2><div class="grid">${Object.entries(skills).map(([id,[title]])=>{
- const entries=recent(state.history,id);
- return `<div class="card"><strong>${title}</strong><div class="metric">${id==='forecast'?mean(entries,'timing'):rate(entries.slice(-10))}</div><small>${id==='forecast'?'متوسط خطأ التوقيت في المحاكاة':'دقة آخر عشر محاولات'} · ${digits(entries.length)} محاولة إجمالًا</small></div>`;}).join('')}</div>
- <details><summary>كيف تُحسب النتائج؟</summary><p>دقة الاسترجاع المؤجل ${rate(recent(state.history,'memory').filter(entry=>entry.delayed))}. متوسط خطأ احتمال وقوع الحدث خلال أسبوعين ${mean(forecasts,'brier')}. في مقياسي التوقع، الصفر أفضل نتيجة. حجم العينة وصعوبة التمرين يتغيران، والنتائج تخص الحالات التدريبية.</p></details>
- <details><summary>الأساس العلمي</summary><p><a href="https://doi.org/10.1177/1529100612453266">مراجعة الاسترجاع والممارسة الموزعة</a><br><a href="https://doi.org/10.1177/0956797614524255">دراسة التدريب على التوقع الاحتمالي</a></p></details></section>`);
+ const card=(id,title)=>{
+  const entries=recent(state.history,id);
+  const count=`<small>عدد المحاولات: ${digits(entries.length)}</small>`;
+  if(!entries.length)return `<div class="card"><strong>${title}</strong><div class="metric empty">لم تبدأ بعد</div>${count}</div>`;
+  if(id==='forecast')return `<div class="card"><strong>${title}</strong><div class="metric">${mean(entries,'timing')}</div><small>متوسط البعد عن التوقيت، والأقرب إلى الصفر أفضل</small>${count}</div>`;
+  const last=entries.slice(-10);
+  return `<div class="card"><strong>${title}</strong><div class="metric">${rate(last)}</div><progress class="bar" max="100" value="${share(last)}" aria-hidden="true"></progress><small>الإجابات الصحيحة في آخر ١٠ محاولات</small>${count}</div>`;
+ };
+ render(`<section class="panel"><h2>تقدّمك</h2><p class="lead">نتائجك في هذه التمارين، محفوظة على هذا الجهاز.</p><div class="grid stats">${Object.entries(skills).map(([id,[title]])=>card(id,title)).join('')}</div>
+ <details><summary>كيف نحسب هذه الأرقام؟</summary><p>تذكّر الوجوه في اللقاءات اللاحقة: ${rate(recent(state.history,'memory').filter(entry=>entry.delayed))}. في تمرين التوقّع، الأقرب إلى الصفر أفضل، ومتوسط بعد تقديرك عن احتمال حدوث الأمر خلال أسبوعين ${mean(forecasts,'brier')}. هذه الأرقام تخص هذه التمارين وحدها، وتتغير صعوبتها مع الوقت، ولا تقيس قدراتك بوجه عام.</p></details>
+ <details><summary>مصادر علمية</summary><p><a href="https://doi.org/10.1177/1529100612453266">مراجعة علمية عن التذكّر والمراجعة المتباعدة</a><br><a href="https://doi.org/10.1177/0956797614524255">دراسة عن التدريب على تقدير الاحتمالات</a></p></details></section>`);
 }
 window.addEventListener('storage', event=>{
  if(event.key?.startsWith('basira-attempt:')||event.key==='basira-v1'){
@@ -208,7 +244,7 @@ if('serviceWorker' in navigator){
    registration.installing?.addEventListener('statechange',offerUpdate);
   });
  }).catch(()=>{
-  document.querySelector('footer').textContent+=' · تعذر تجهيز العمل دون اتصال';
+  document.querySelector('footer').textContent+=' · العمل دون اتصال غير متاح الآن';
  });
 }
 updateStorageStatus();
@@ -216,12 +252,12 @@ home(false);
 
 function eventMemory(item) {
  currentAttempt.itemId=item.id;
- frame('events',`<h2>كوّن تسلسلًا للموقف</h2>
-  <img class="scene" src="./station.webp" alt="محطة قطار في المشهد المتخيل">
+ frame('events',`<span class="badge copper">قصة قصيرة</span><h2>اقرأ القصة بتمهّل</h2>
+  <img class="scene" src="./station.webp" alt="محطة قطار، مكان القصة">
   <p class="evidence">${item.study}</p>
-  <p>القصة متخيلة. اربط كل حدث بما سبقه، ثم حاول استدعاء التفصيلة المطلوبة.</p>
-  <button class="primary" id="event-recall">جاهز للاسترجاع</button>`);
- on('event-recall',()=>choices('events',{...item,evidence:'استرجع القصة قبل اختيار الإجابة.'}));
+  <p>القصة من الخيال. تخيّل المشهد خطوة بخطوة، ثم اضغط «جاهز» لتجيب عن سؤال واحد.</p>
+  <div class="row"><button class="primary" id="event-recall">جاهز</button></div>`);
+ on('event-recall',()=>choices('events',{...item,evidence:'تذكّر القصة، ثم اختر الإجابة.'}));
 }
 
 function updateForecast(item) {
@@ -229,10 +265,10 @@ function updateForecast(item) {
  frame('updates',`<h2>هل تصل الشحنة قبل السادسة؟</h2>
   <p class="evidence">${digits(item.evidence)}</p>
   <form id="prior-form">
-   <label for="prior">قدّر احتمال الوصول في الموعد</label>
-   <div class="range"><input id="prior" type="range" min="0" max="100" value="50">
+   <label for="prior">ما احتمال أن تصل في الموعد؟</label>
+   <div class="slider"><input id="prior" type="range" min="0" max="100" value="50">
     <output id="prior-value">٥٠٪</output></div>
-   <button class="primary">ثبّت تقديرك واعرض الدليل الجديد</button>
+   <div class="row"><button class="primary">ثبّت تقديري وتابع</button></div>
   </form>`);
  const priorInput=document.querySelector('#prior');
  priorInput.addEventListener('input',()=>{
@@ -241,15 +277,15 @@ function updateForecast(item) {
  document.querySelector('#prior-form').addEventListener('submit',event=>{
   event.preventDefault();
   const prior=Number(priorInput.value);
-  frame('updates',`<h2>وصل دليل جديد</h2>
-   <p>تقديرك الأول ${digits(prior)}٪</p>
+  frame('updates',`<span class="badge copper">معلومة جديدة</span><h2>وصلت رسالة جديدة</h2>
+   <p class="mine">تقديرك الأول: <b>${digits(prior)}٪</b></p>
    <p class="evidence">${digits(item.evidence)}</p>
    <p class="evidence">${digits(item.update)}</p>
    <form id="posterior-form">
-    <label for="posterior">قدّر الاحتمال بعد وصول الرسالة</label>
-    <div class="range"><input id="posterior" type="range" min="0" max="100" value="${prior}">
+    <label for="posterior">بعد هذه الرسالة، ما احتمال أن تصل في الموعد؟</label>
+    <div class="slider"><input id="posterior" type="range" min="0" max="100" value="${prior}">
      <output id="posterior-value">${digits(prior)}٪</output></div>
-    <button class="primary">راجع تقديري</button>
+    <div class="row"><button class="primary">اعتمد تقديري</button></div>
    </form>`);
   const input=document.querySelector('#posterior');
   input.addEventListener('input',()=>{
@@ -263,9 +299,9 @@ function updateForecast(item) {
    feedback('updates',{
     skill:'updates',correct,prior,posterior,reference,
     referenceError:(posterior-reference)**2/10000
-   },correct?'تقديرك قريب من الدليل':'راجع المجموعة المرجعية',
-    item.explanation+' الاحتمال المرجعي قبل الرسالة '+num.format(item.prior)+
-    '٪، وبعدها '+num.format(reference)+'٪. تقديرك النهائي '+num.format(posterior)+'٪.');
+   },correct?'تقديرك قريب من الأرقام':'تقديرك بعيد عن الأرقام',
+    item.explanation+' بحسب الأرقام، كان الاحتمال قبل الرسالة '+num.format(item.prior)+
+    '٪، وصار بعدها '+num.format(reference)+'٪. تقديرك الأخير '+num.format(posterior)+'٪.');
   });
  });
 }
@@ -283,6 +319,6 @@ function visualPatterns(item) {
    `<button id="visual-${i}" aria-label="${card.label}">${token(card)}<span>${card.label}</span></button>`).join('')}</div>`);
  item.options.forEach((card,index)=>on('visual-'+index,()=>{
   feedback('patterns',{skill:'patterns',correct:index===item.answer},
-   index===item.answer?'إجابة صحيحة':'افصل خصائص البطاقة',item.explanation);
+   index===item.answer?'إجابة صحيحة':'انظر إلى الشكل واللون والحجم كلٍّ على حدة',item.explanation);
  }));
 }
