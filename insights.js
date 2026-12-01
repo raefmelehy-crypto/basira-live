@@ -1,0 +1,22 @@
+// Descriptive within-task feedback, not an estimate of general cognitive ability.
+export const BANK_VERSION='expanded-1';
+export const tips={
+ memory:'اربط الاسم بتفصيلة واضحة في الوجه ومكان اللقاء، وقل الرابط لنفسك مرة قبل الاسترجاع.',
+ events:'قسّم القصة لمشاهد قصيرة، واربط كل حدث بما سبقه بدل محاولة حفظ الكلمات.',
+ patterns:'افحص الشكل واللون والحجم كلًّا على حدة، وفي الأرقام جرّب الفروق ثم المواقع المتبادلة.',
+ behavior:'اكتب تفسيرًا بديلًا، ثم اسأل: ما المعلومة التي يمكن أن تُثبت أن انطباعي الأول غلط؟',
+ forecast:'ابدأ بنسب الحالات المشابهة، ووزّع تقديرك على أكثر من موعد؛ النتيجة الواحدة لا تكفي للحكم.',
+ updates:'بعد الدليل الجديد، قارن الحالات التي ظهر فيها الدليل فقط، حتى لو خالف توقّعك الأول.'
+};
+export function insight(history,skill,difficulty){
+ const eligible=history.filter(x=>x.skill===skill&&x.difficulty===difficulty&&x.bankVersion===BANK_VERSION&&typeof x.correct==='boolean'&&(skill!=='memory'||x.delayed===true));
+ // Compare distinct items only; repeated exposure can inflate apparent gains.
+ const seen=new Set();
+ const unique=eligible.filter(x=>{const key=x.contentKey??x.itemId;return typeof key==='string'&&!seen.has(key)&&seen.add(key);});
+ const metric=skill==='forecast'?'timing':skill==='updates'?'referenceError':'accuracy';
+ const rows=unique.filter(x=>metric==='accuracy'||Number.isFinite(x[metric])&&x[metric]>=0&&x[metric]<=1);
+ const score=xs=>xs.reduce((sum,x)=>sum+(metric==='accuracy'?Number(x.correct):x[metric]),0)/xs.length;
+ if(rows.length<10)return {ready:false,count:rows.length,needed:10-rows.length,metric};
+ const before=rows.slice(-10,-5),after=rows.slice(-5);
+ return {ready:true,count:rows.length,metric,before:score(before),after:score(after)};
+}

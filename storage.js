@@ -1,3 +1,5 @@
+import {MEMORY_COUNT} from './core.js';
+const validIndex=value=>/^(0|[1-9][0-9]*)$/.test(String(value))&&Number(value)<MEMORY_COUNT;
 const LEGACY_KEY = 'basira-v1';
 const PREFIX = 'basira-attempt:';
 const tracks = new Set(['memory', 'events', 'patterns', 'behavior', 'forecast', 'updates']);
@@ -24,7 +26,7 @@ export function loadState(storage) {
       state.history = legacy.history.filter(validEntry);
     }
     for (const [index, schedule] of Object.entries(legacy?.memory ?? {})) {
-      if (['0', '1', '2'].includes(index) && validSchedule(schedule)) {
+      if (validIndex(index) && validSchedule(schedule)) {
         state.memory[index] = schedule;
       }
     }
@@ -44,7 +46,7 @@ export function loadState(storage) {
     attempts.sort((left, right) => left.at - right.at || left.id.localeCompare(right.id));
     state.history.push(...attempts);
     for (const entry of attempts) {
-      if (['0', '1', '2'].includes(String(entry.memoryIndex)) &&
+      if (validIndex(entry.memoryIndex) &&
           validSchedule(entry.schedule)) {
         state.memory[entry.memoryIndex] = entry.schedule;
       }

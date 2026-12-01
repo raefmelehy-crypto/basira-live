@@ -1,5 +1,5 @@
 # بصيرة · الإصدار ١
 
-https://raefmelehy-crypto.github.io/basira-live/
+https://raefmelehy-crypto.github.io/basira-live/?v=1
 
-Public static distribution. Release 1 for Raef El-Melehy. Source release 069f8032c2a4c111a1d48f2afd54cfd828f7896b. Includes signed 3D share card, optional Egyptian Arabic welcome and chime, and opt-in silent emblem film. No runtime service keys. Core checks: 13 passing.
+Public static distribution. Source release 65fbf604b6dac092d03fa72fc6b77135d8528310. Twelve fictional face identities,36 reasoning cases,four story templates, expanded pattern families, optional local audio and film, signed3D share card, descriptive same-level progress and reversible local backups. No runtime service keys or automatic results synchronization.23 automated checks pass.

@@ -1,3 +1,4 @@
+export const MEMORY_COUNT=12;
 export const DAY = 86400000;
 export const skills = {
  memory:['الوجوه والأسماء','تعرّف على شخص جديد، ثم تذكّر اسمه بعد قليل وفي لقاء لاحق.'],
