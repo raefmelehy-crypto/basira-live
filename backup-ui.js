@@ -1,4 +1,4 @@
-import {snapshot,parseBackup,restoreBackup,recoverBackup,hasRecovery} from './backup.js';
+import {exportBackup,parseBackup,restoreBackup,recoverBackup,hasRecovery} from './backup.js';
 const dialog=document.getElementById('app-dialog');
 const box=document.createElement('section');box.className='install-note backup-tools';
 box.innerHTML='<h3>نتائجك معاك</h3><p>احفظ نسخة قبل تغيير الموبايل أو المتصفح. الملف فيه نتائجك؛ احتفظ به لنفسك. الاسترجاع يستبدل النتائج الحالية، ويمكن الرجوع لها بعدها.</p><div class="row"><button type="button" id="backup-export">احفظ نسخة من تقدّمك</button><button type="button" id="backup-choose">استرجع نسخة محفوظة</button></div><input id="backup-file" type="file" accept=".json,application/json" hidden><p id="backup-status" role="status" aria-live="polite"></p><button type="button" id="backup-apply" hidden>استبدل النتائج بالنسخة المختارة</button><button type="button" id="backup-undo" hidden>ارجع لنتائج ما قبل الاسترجاع</button>';
@@ -10,10 +10,10 @@ const refresh=()=>window.dispatchEvent(new Event('basira-restored'));
 undo.hidden=!hasRecovery(localStorage);
 box.querySelector('#backup-export').addEventListener('click',()=>{
  try{
-  const data=snapshot(localStorage);parseBackup(JSON.stringify(data));
+  const exported=exportBackup(localStorage),data=exported.data;
   const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='basira-results-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
-  status.textContent='تم تجهيز الملف للتنزيل. احتفظ به في مكان آمن.';
+  status.textContent='تم تجهيز '+exported.count.toLocaleString('ar-EG')+' محاولة للتنزيل. احتفظ بالملف في مكان آمن.'+(exported.skipped?' تجاهلنا '+exported.skipped.toLocaleString('ar-EG')+' سجل غير صالح؛ الأصل محفوظ على الجهاز.':'');
  }catch{status.textContent='تعذّر تجهيز نسخة سليمة؛ نتائجك الحالية لم تتغير.';}
 });
 box.querySelector('#backup-choose').addEventListener('click',()=>file.click());
@@ -32,5 +32,5 @@ apply.addEventListener('click',()=>{
  try{const count=restoreBackup(localStorage,pending);pending=null;apply.hidden=true;undo.hidden=false;refresh();status.textContent='تم استرجاع '+count.toLocaleString('ar-EG')+' محاولة. تقدر ترجع للنتائج السابقة من الزر الموجود هنا.';}catch{reportError();}
 });
 undo.addEventListener('click',()=>{
- try{const count=recoverBackup(localStorage);refresh();status.textContent='رجعنا للنسخة السابقة: '+count.toLocaleString('ar-EG')+' محاولة.';}catch{reportError();}
+ try{const count=recoverBackup(localStorage);undo.hidden=true;refresh();status.textContent='رجعنا للنسخة السابقة: '+count.toLocaleString('ar-EG')+' محاولة.';}catch{reportError();}
 });

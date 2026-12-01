@@ -1,4 +1,4 @@
-import {insight,tips,BANK_VERSION} from './insights.js';
+import {insight,tips,BANK_VERSION,comparisonDifficulty} from './insights.js';
 import {MEMORY_COUNT,skills,recent,level,recallDelay,brier,timingScore,conditionalProbability} from './core.js';
 import {loadState,storeAttempt} from './storage.js';
 import {memoryItem,behaviorItem,patternItem,forecastItem,eventItem,updateItem,visualPatternItem} from './bank.js';
@@ -207,11 +207,11 @@ function progress(){
  const rate=entries=>entries.length?digits(Math.round(100*entries.filter(x=>x.correct).length/entries.length))+'٪':'لسه مفيش محاولات';
  const mean=(entries,key)=>{const scored=entries.filter(x=>Number.isFinite(x[key]));return scored.length?num.format(scored.reduce((s,x)=>s+x[key],0)/scored.length):'لسه مفيش درجات';};
  const compare=id=>{
-  const difficulty=level(state.history,id),result=insight(state.history,id,difficulty);
+  const difficulty=comparisonDifficulty(state.history,id,level(state.history,id)),result=insight(state.history,id,difficulty);
   if(id==='memory'&&!result.ready)return '<p class="note">التذكّر من لقاء سابق: '+rate(recent(state.history,id).filter(x=>x.delayed))+'. المقارنة تحتاج ١٠ لقاءات متأخرة لوجوه مختلفة داخل المستوى نفسه. المتاح: '+digits(result.count)+'.</p>';
   if(!result.ready)return '<p class="note">المقارنة داخل المستوى '+digits(difficulty)+' تحتاج ١٠ أسئلة مختلفة من البنك الحالي. المتاح: '+digits(result.count)+'. الأسئلة القديمة أو المكررة لا تدخل المقارنة.</p>';
   const display=value=>result.metric==='accuracy'?digits(Math.round(value*100))+'٪':num.format(value);
-  return '<div class="comparison"><span>المستوى '+digits(difficulty)+' · آخر ١٠ أسئلة مختلفة</span><p>الخمس الأسبق: <b>'+display(result.before)+'</b> · الخمس الأحدث: <b>'+display(result.after)+'</b></p><small>'+(result.metric==='accuracy'?'نسبة الإجابات الصحيحة.':'متوسط الخطأ؛ الأقل أفضل.')+' مقارنة وصفية داخل التدريب، وليست إثباتًا لتحسّن عام.</small></div>';
+  return '<div class="comparison"><span>المستوى '+digits(difficulty)+' · '+(id==='memory'?'أحدث محاولة مؤجّلة لكل وجه':'أول محاولة لكل سؤال')+' · ١٠ أسئلة مختلفة</span><p>الخمس الأسبق: <b>'+display(result.before)+'</b> · الخمس الأحدث: <b>'+display(result.after)+'</b></p><small>'+(result.metric==='accuracy'?'نسبة الإجابات الصحيحة.':'متوسط الخطأ؛ الأقل أفضل.')+' مقارنة وصفية داخل التدريب، وليست إثباتًا لتحسّن عام.</small></div>';
  };
  const cards=Object.entries(skills).map(([id,[title]])=>{
   const all=recent(state.history,id),last=all.slice(-10);
@@ -219,7 +219,7 @@ function progress(){
   const label=id==='forecast'?'خطأ التوقيت في آخر ١٠ محاولات؛ الأقل أفضل':id==='updates'?'خطأ التقدير بعد الدليل في آخر ١٠ محاولات؛ الأقل أفضل':'الإجابات الصحيحة في آخر ١٠ محاولات';
   return '<article class="card coaching-card"><strong>'+title+'</strong><div class="metric">'+(all.length?metric:'لم تبدأ بعد')+'</div><small>'+label+'</small><small>عدد المحاولات: '+digits(all.length)+' · المستوى الحالي: '+digits(level(state.history,id))+'</small>'+compare(id)+'<p class="coach-tip"><b>جرّب في المرة الجاية:</b> '+tips[id]+'</p><button class="practice-skill" data-skill="'+id+'">درّب '+title+'</button></article>';
  }).join('');
- render('<section class="panel"><h2>تقدّمك وخطوتك الجاية</h2><p class="lead">كل مسار له مقياس يناسبه. المقارنة بتفصل مستويات الصعوبة والأسئلة المكررة؛ النتائج تخص التمارين دي وحدها.</p><div class="grid stats">'+cards+'</div><details><summary>كيف نقرأ التقدّم؟</summary><p>المقارنة تبدأ بعد ١٠ أسئلة مختلفة في المستوى نفسه ومن البنك الحالي، وتقارن خمسًا بخمس. تغيّر نوع الأسئلة، والألفة بها، والصدفة قد تؤثر في النتيجة؛ عشان كده لا نعرضها كقياس ذكاء أو دقة تنبؤ في الحياة. سجلّك القديم محفوظ، لكنه لا يدخل مقارنة البنك الجديد.</p><p>النسبة العامة في الوجوه تشمل اللقاءات الفورية والمتأخرة. النسبة المذكورة داخل بطاقة الوجوه تخص اللقاءات المتأخرة فقط. أخطاء التوقيت والتقدير أرقام من صفر إلى واحد؛ الأقل أفضل.</p></details><details><summary>مصادر علمية</summary><p><a href="https://doi.org/10.1177/1529100612453266">التذكّر والمراجعة المتباعدة</a><br><a href="https://doi.org/10.1177/0956797614524255">التدريب على تقدير الاحتمالات</a><br><a href="https://doi.org/10.1177/1529100616661983">حدود انتقال أثر التدريب للحياة اليومية</a></p></details></section>');
+ render('<section class="panel"><h2>تقدّمك وخطوتك الجاية</h2><p class="lead">كل مسار له مقياس يناسبه. المقارنة بتفصل مستويات الصعوبة والأسئلة المكررة؛ النتائج تخص التمارين دي وحدها.</p><div class="grid stats">'+cards+'</div><details><summary>كيف نقرأ التقدّم؟</summary><p>المقارنة تبدأ بعد ١٠ أسئلة مختلفة في مستوى آخر محاولة ومن البنك الحالي، وتقارن خمسًا بخمس. للأسئلة نأخذ أول محاولة كي لا ترفع الألفة النتيجة؛ وللوجوه نأخذ أحدث استرجاع مؤجّل لكل وجه كي تعكس النتيجة النسيان اللاحق. تغيّر نوع الأسئلة، والألفة بها، والصدفة قد تؤثر في النتيجة؛ عشان كده لا نعرضها كقياس ذكاء أو دقة تنبؤ في الحياة. سجلّك القديم محفوظ، لكنه لا يدخل مقارنة البنك الجديد.</p><p>النسبة العامة في الوجوه تشمل اللقاءات الفورية والمتأخرة. النسبة المذكورة داخل بطاقة الوجوه تخص اللقاءات المتأخرة فقط. أخطاء التوقيت والتقدير أرقام من صفر إلى واحد؛ الأقل أفضل.</p></details><details><summary>مصادر علمية</summary><p><a href="https://doi.org/10.1177/1529100612453266">التذكّر والمراجعة المتباعدة</a><br><a href="https://doi.org/10.1177/0956797614524255">التدريب على تقدير الاحتمالات</a><br><a href="https://doi.org/10.1177/1529100616661983">حدود انتقال أثر التدريب للحياة اليومية</a></p></details></section>');
  for(const button of screen.querySelectorAll('.practice-skill'))button.addEventListener('click',()=>exercise(button.dataset.skill));
 }
 window.addEventListener('basira-restored',()=>{state=loadState(localStorage);updateStorageStatus();home();});

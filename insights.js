@@ -12,7 +12,9 @@ export function insight(history,skill,difficulty){
  const eligible=history.filter(x=>x.skill===skill&&x.difficulty===difficulty&&x.bankVersion===BANK_VERSION&&typeof x.correct==='boolean'&&(skill!=='memory'||x.delayed===true));
  // Compare distinct items only; repeated exposure can inflate apparent gains.
  const seen=new Set();
- const unique=eligible.filter(x=>{const key=x.contentKey??x.itemId;return typeof key==='string'&&!seen.has(key)&&seen.add(key);});
+ const candidates=skill==='memory'?[...eligible].reverse():eligible;
+ const selected=candidates.filter(x=>{const key=x.contentKey??x.itemId;return typeof key==='string'&&!seen.has(key)&&seen.add(key);});
+ const unique=skill==='memory'?selected.reverse():selected;
  const metric=skill==='forecast'?'timing':skill==='updates'?'referenceError':'accuracy';
  const rows=unique.filter(x=>metric==='accuracy'||Number.isFinite(x[metric])&&x[metric]>=0&&x[metric]<=1);
  const score=xs=>xs.reduce((sum,x)=>sum+(metric==='accuracy'?Number(x.correct):x[metric]),0)/xs.length;
@@ -20,3 +22,5 @@ export function insight(history,skill,difficulty){
  const before=rows.slice(-10,-5),after=rows.slice(-5);
  return {ready:true,count:rows.length,metric,before:score(before),after:score(after)};
 }
+
+export function comparisonDifficulty(history,skill,fallback=1){return history.filter(x=>x.skill===skill&&x.bankVersion===BANK_VERSION&&Number.isInteger(x.difficulty)).at(-1)?.difficulty??fallback;}

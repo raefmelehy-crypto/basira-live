@@ -2,4 +2,4 @@
 
 https://raefmelehy-crypto.github.io/basira-live/?v=1
 
-Public static distribution. Source release 65fbf604b6dac092d03fa72fc6b77135d8528310. Twelve fictional face identities,36 reasoning cases,four story templates, expanded pattern families, optional local audio and film, signed3D share card, descriptive same-level progress and reversible local backups. No runtime service keys or automatic results synchronization.23 automated checks pass.
+Static public distribution. Source 3db52d7d54068db9024c591416857368a53528e2. Twelve fictional faces,36 reasoning cases,four story templates,expanded pattern families,signed3D card,optional audio/video. Descriptive within-level comparison and reversible local backup.27 automated checks pass. No runtime keys or automatic results sync.
