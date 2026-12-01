@@ -2,4 +2,4 @@
 
 ملفات الموقع العامة فقط. نتائج التدريب محفوظة محليًا على جهاز المستخدم ولا تُرفع إلى هذا المستودع.
 
-Published release: c79a73228a4679a19488942742c4a7417f1d8da2. Independently built with all 11 source tests passing. Runtime updates deploy automatically from main/root through GitHub Pages. Private project notes are maintained separately. Font attribution and SIL Open Font License are in FONT-LICENSE.txt.
+Release source: 65f79330a562e2f9d7f676c77f2445f42a52e27c. All 13 source checks passed, including refreshing deployment files despite a stale browser HTTP cache. Runtime updates deploy automatically from main/root through GitHub Pages. Private project notes stay separate. Font attribution and SIL Open Font License: FONT-LICENSE.txt.
