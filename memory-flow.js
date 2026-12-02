@@ -8,8 +8,9 @@ export function memoryFlow({previous,history,index,delayedRequested=false,now=Da
 export function readyForRecall(flow){if(flow.phase!=='study')throw Error('Study must precede immediate recall');flow.phase='recall';}
 export function showStudyAgain(flow){flow.phase='study';flow.delayed=false;}
 export function memorySchedule(flow,previous,correct,now){
- // Seeing an old answer is practice, not proof of delayed retention. Review again in ten minutes.
- return previous&&!flow.delayed?recallDelay(undefined,false,now):recallDelay(previous,correct,now);
+ // Seeing an old answer is practice, not proof of delayed retention. Preserve a future review earned earlier; relearn a due face again in ten minutes.
+ if(previous&&!flow.delayed)return previous.due>now?previous:recallDelay(undefined,false,now);
+ return recallDelay(previous,correct,now);
 }
 export function gradeMemory(expected,name,place=''){
  const aliases={'ناديه':['ناديا'],'ساره':['سارا'],'ليلي':['ليلا']};
