@@ -9,7 +9,7 @@ export const tips={
  updates:'بعد الدليل الجديد، قارن الحالات التي ظهر فيها الدليل فقط، حتى لو خالف توقّعك الأول.'
 };
 export function insight(history,skill,difficulty){
- const eligible=history.filter(x=>x.skill===skill&&x.difficulty===difficulty&&x.bankVersion===BANK_VERSION&&typeof x.correct==='boolean'&&(skill!=='memory'||x.delayed===true));
+ const eligible=history.filter(x=>x.skill===skill&&x.difficulty===difficulty&&x.bankVersion===BANK_VERSION&&typeof x.correct==='boolean'&&x.assisted!==true&&(skill!=='memory'||x.delayed===true));
  // Compare distinct items only; repeated exposure can inflate apparent gains.
  const seen=new Set();
  const candidates=skill==='memory'?[...eligible].reverse():eligible;

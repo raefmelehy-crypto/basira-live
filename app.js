@@ -1,5 +1,6 @@
+import {knownFace,memoryFlow,readyForRecall,showStudyAgain,memorySchedule,gradeMemory} from './memory-flow.js';
 import {insight,tips,BANK_VERSION,comparisonDifficulty} from './insights.js';
-import {MEMORY_COUNT,skills,recent,level,recallDelay,brier,timingScore,conditionalProbability} from './core.js';
+import {MEMORY_COUNT,skills,recent,level,brier,timingScore,conditionalProbability} from './core.js';
 import {loadState,storeAttempt} from './storage.js';
 import {memoryItem,behaviorItem,patternItem,forecastItem,eventItem,updateItem,visualPatternItem} from './bank.js';
 
@@ -27,15 +28,15 @@ function updateStorageStatus(){
 }
 function render(markup,focus=true){
  screen.innerHTML=markup;
+ window.scrollTo({top:0,left:0,behavior:'auto'});
  if(focus){
   const heading=screen.querySelector('h1,h2');
   heading.tabIndex=-1;
-  heading.focus();
+  heading.focus({preventScroll:true});
  }
 }
 const on=(id,action)=>document.getElementById(id).addEventListener('click',action);
 const labels=['الأسبوع الأول','الأسبوع الثاني','لا يبدأ خلال أسبوعين'];
-const normalize=value=>value.trim().replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ');
 function memoryNext(){
  const now=Date.now();
  return Array.from({length:MEMORY_COUNT},(_,i)=>i).filter(i=>state.memory[i]?.due<=now).sort((a,b)=>state.memory[a].due-state.memory[b].due)[0] ??
@@ -52,11 +53,14 @@ const cardArt={
  updates:`<span class="art art-wide" aria-hidden="true"><span class="art-dial"></span></span>`
 };
 function home(focus){
+ const dueReview=Object.entries(state.memory).some(([index,schedule])=>schedule.due<=Date.now()&&knownFace(state.history,Number(index)));
  render(`<section class="hero"><div class="hero-text"><p class="eyebrow">تمارين قصيرة للذاكرة والتفكير</p><h1>بصيرة</h1><p>دقائق هادئة كل يوم: تتذكّر الوجوه، وتلاحظ الأنماط، وتقدّر ما قد يحدث.</p><div class="hero-actions"><button id="start" class="primary">ابدأ تمرين اليوم</button><p class="suggest">المقترح الآن: <b>${skills[recommend()][0]}</b></p></div></div><div class="hero-art hero-film"><video id="basira-intro" width="960" height="540" controls playsinline muted preload="none" poster="./hero-art.webp" aria-label="شعار بصيرة المجسّم في لقطة قصيرة. اضغط تشغيل للمشاهدة."><source src="./basira-intro-v1.mp4" type="video/mp4"></video><span class="film-caption">لحظة لبصيرة · اضغط تشغيل</span></div></section>
+ ${dueReview?'<section class="install-note"><h2>مراجعة من لقاء سابق</h2><p>لو فاكر الأشخاص، تقدر تختبر ذاكرتك من غير عرض أسمائهم. لو محتاج تتعرّف عليهم تاني، اختَر تمرين الوجوه العادي؛ النبذة بتظهر فيه أولًا.</p><button id="delayed-memory">اختبرني من غير نبذة</button></section>':''}
  <ol class="steps"><li><b>١</b><div><strong>تمرين قصير</strong><p>اختر مهارة، أو ابدأ بالتمرين المقترح.</p></div></li><li><b>٢</b><div><strong>إجابة واضحة</strong><p>بعد كل إجابة ترى سببها بهدوء.</p></div></li><li><b>٣</b><div><strong>تذكّر في وقته</strong><p>تعود الوجوه إليك بعد فترات تطول تدريجيًا.</p></div></li></ol>
  <section class="section"><div class="section-head"><h2>اختر تمرينًا</h2><p>كل تمرين قصير ويمكن إنهاؤه في جلسة واحدة.</p></div><div class="grid">${Object.entries(skills).map(([id,[title,description]])=>`<button class="card" id="${id}">${cardArt[id]}<span class="card-body"><strong>${title}</strong><small>${description}</small><span class="go">ابدأ</span></span></button>`).join('')}</div></section>`,focus);
  for(const id of Object.keys(skills))on(id,()=>exercise(id));
  on('start',()=>exercise(recommend()));
+ if(dueReview)on('delayed-memory',()=>exercise('memory',{delayedRequested:true}));
 }
 function recommend(){
  if(memoryNext()!==undefined)return 'memory';
@@ -72,9 +76,10 @@ function feedback(skill,entry,title,explanation){
 function showFeedback(title,explanation,tone='good'){
  const container=screen.querySelector('.panel');
  for(const control of container.querySelectorAll('button,input'))control.disabled=true;
- container.insertAdjacentHTML('beforeend',`<div class="answer ${tone}" role="status"><strong>${title}</strong><p>${digits(explanation)}</p><p class="coach-tip"><b>خطوة تساعدك:</b> ${tips[currentAttempt.skill]??''}</p></div><div class="row"><button class="primary" id="continue">التمرين التالي</button><button id="review">تقدّمك</button></div>${state.warning?'<p class="note">لم نتمكن من حفظ هذه النتيجة على هذا الجهاز.</p>':''}`);
+ container.insertAdjacentHTML('beforeend',`<div class="answer ${tone}" role="status"><strong>${title}</strong><p>${digits(explanation)}</p><p class="coach-tip"><b>خطوة تساعدك:</b> ${tips[currentAttempt.skill]??''}</p></div><div class="row"><button class="primary" id="continue">التمرين التالي</button><button id="review">تقدّمك</button>${currentAttempt.skill==='memory'?'<button id="memory-relearn">راجع النبذة وجرّب تاني</button>':''}</div>${state.warning?'<p class="note">لم نتمكن من حفظ هذه النتيجة على هذا الجهاز.</p>':''}`);
  on('continue',()=>exercise(recommend()));
  on('review',progress);
+ if(currentAttempt.skill==='memory'){const index=currentAttempt.memoryIndex;on('memory-relearn',()=>exercise('memory',{index}));}
  document.querySelector('#continue').focus();
 }
 const sameSchedule=(a,b)=>a?.stage===b?.stage&&a?.due===b?.due;
@@ -92,8 +97,8 @@ async function oneTabAtATime(name,task){
 function portrait(item,label){
  return Number.isInteger(item.faceSlot)?`<div class="portrait portrait-atlas face-slot-${item.faceSlot}" role="img" aria-label="${label}"></div>`:`<img class="portrait" alt="${label}" src="./${item.image}">`;
 }
-function memory(difficulty){
- const index=memoryNext();
+function memory(difficulty,options={}){
+ const index=Number.isInteger(options.index)&&options.index>=0&&options.index<MEMORY_COUNT?options.index:options.delayedRequested?Object.entries(state.memory).filter(([i,x])=>x.due<=Date.now()&&knownFace(state.history,Number(i))).sort((a,b)=>a[1].due-b[1].due).map(([i])=>Number(i))[0]:memoryNext();
  if(index===undefined){
   const next=new Date(Math.min(...Object.values(state.memory).map(item=>item.due)));
   frame('memory',`<h2>لا توجد وجوه للتذكّر الآن</h2><p class="lead">موعد التذكّر القادم: <b>${new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium',timeStyle:'short'}).format(next)}</b></p><p>عُد في هذا الموعد لتتذكّر من رأيتهم. وحتى ذلك الحين، جرّب تمرينًا آخر.</p><div class="row"><button id="switch" class="primary">تمرين آخر</button></div>`);
@@ -104,53 +109,65 @@ function memory(difficulty){
  const item=memoryItem(index,difficulty,Boolean(previous));
  currentAttempt.itemId=item.id;
  currentAttempt.contentKey=JSON.stringify([item.study??item.evidence??item.sequence??item.image,item.question??'',item.weights??null,item.prior??null,item.positiveSuccess??null,item.positiveFailure??null]);
- const delayed=Boolean(previous);
+ const flow=memoryFlow({previous,history:state.history,index,delayedRequested:options.delayedRequested});
+ currentAttempt.memoryIndex=index;
  function recall(){
-  frame('memory',`<span class="badge${delayed?'':' copper'}">${delayed?'تذكّر من لقاء سابق':'تذكّر الآن'}</span>
-   <h2>${delayed?'هل تتذكّر هذا الشخص؟':'ما اسم الشخص الذي رأيته للتو؟'}</h2>
+  if(flow.phase!=='recall'){study();return;}
+  const delayed=flow.delayed;
+  frame('memory',`<span class="badge${delayed?'':' copper'}">${delayed?'مراجعة مؤجّلة باختيارك':'٢ من ٢ · السؤال'}</span>
+   <h2>${delayed?'هل تتذكّر هذا الشخص؟':item.expected.length>1?'ما اسم الشخص وأين قابلته؟':'ما اسم الشخص الذي رأيته للتو؟'}</h2>
    <p class="lead">${delayed?'رأيت هذا الوجه في تمرين سابق. اكتب ما تتذكّره من ذلك اللقاء، دون الرجوع إلى أي ملاحظات.':'اكتب الاسم من ذاكرتك كما قرأته قبل لحظات.'}</p>
    <figure class="person recall-face">${portrait(item,'صورة الشخص المطلوب تذكّره')}</figure>
-   <form id="recall"><label for="name">${item.question}</label><input id="name" autocomplete="off" maxlength="100" required><div class="row"><button class="primary">تحقّق من إجابتي</button></div></form>`);
+   <form id="recall"><label for="name">الاسم الأول</label><input id="name" autocomplete="off" maxlength="100" required>${item.expected.length>1?'<label for="meeting-place">مكان اللقاء الذي قرأته في النبذة</label><input id="meeting-place" autocomplete="off" maxlength="100" required>':''}<div class="row"><button class="primary">تحقّق من إجابتي</button></div></form><button id="memory-help">مش متذكّر؟ ورّيني النبذة</button>`);
+  on('memory-help',()=>{showStudyAgain(flow);study();});
   const attempt={...currentAttempt};
   document.querySelector('#recall').addEventListener('submit',async event=>{
    event.preventDefault();
+   if(flow.phase!=='recall')return;
+   flow.phase='submitting';
    const form=event.currentTarget;
+   document.querySelector('#memory-help').disabled=true;
    for(const control of form.querySelectorAll('button,input'))control.disabled=true;
-   const parts=document.querySelector('#name').value.split(/[،,]/).map(normalize);
-   const correct=parts.length===item.expected.length&&item.expected.every((part,i)=>normalize(part)===parts[i]);
+   const grade=gradeMemory(item.expected,document.querySelector('#name').value,document.querySelector('#meeting-place')?.value??'');
+   const {correct,nameCorrect,contextCorrect}=grade;
    // Another tab may have reviewed this face since the screen opened. Check the saved
    // schedule just before writing, one tab at a time per face where Web Locks exist.
    const saved=await oneTabAtATime('basira-face-'+index,()=>{
     state=loadState(localStorage);
     if(!sameSchedule(state.memory[index],previous))return false;
-    save({...attempt,skill:'memory',correct,delayed:Boolean(previous),memoryIndex:index,schedule:recallDelay(previous,correct,Date.now())});
+    save({...attempt,skill:'memory',...grade,delayed:flow.delayed,memoryIndex:index,schedule:memorySchedule(flow,previous,correct,Date.now())});
     return true;
    });
+   flow.phase='answered';
    if(!form.isConnected)return; // the user moved to another screen while waiting
    if(saved){
-    showFeedback(correct?'إجابة صحيحة':'ليست هذه الإجابة',item.explanation,correct?'good':'try');
+    showFeedback(correct?'إجابة صحيحة':nameCorrect&&!contextCorrect?'الاسم صحيح؛ راجع مكان اللقاء.':'خلّينا نراجع الاسم سوا.',item.explanation,correct?'good':'try');
     return;
    }
    updateStorageStatus();
    showFeedback('أجبت عن هذا الوجه في نافذة أخرى','لم نحفظ هذه الإجابة حتى لا تُحسب مرتين. '+item.explanation,'info');
   });
  }
- if(previous){recall();return;}
+ function study(){
+ showStudyAgain(flow);
  // The bank writes the study card as "name · place · detail"; show each part on its own.
  const [name,place,detail]=item.study.split(' · ');
  const facts=detail===undefined?`<p class="evidence">${item.study}</p>`:
   `<dl class="facts"><div><dt>مكان اللقاء</dt><dd>${place}</dd></div><div><dt>تفصيلة تساعدك على التذكّر</dt><dd>${detail}</dd></div></dl>`;
- frame('memory',`<span class="badge copper">لقاء جديد</span><h2>تعرّف على هذا الشخص</h2><p class="note">شخصية من الخيال للتدريب على الاسم ومكان اللقاء.</p>
+ frame('memory',`<span class="badge copper">١ من ٢ · النبذة</span><h2>تعرّف على هذا الشخص</h2><p class="note">شخصية من الخيال للتدريب على الاسم ومكان اللقاء.</p>
   <figure class="person">${portrait(item,'صورة '+name)}<figcaption><span class="tag">الاسم</span><strong class="person-name">${name}</strong></figcaption></figure>
   ${facts}
   <ol class="how"><li>اقرأ الاسم جيدًا وانظر إلى الوجه.</li><li>اربط الاسم بمكان اللقاء وبالتفصيلة.</li><li>عندما تشعر أنك حفظت الاسم، اضغط «جاهز».</li></ol>
   <div class="row"><button class="primary" id="recall-next">جاهز</button></div>`);
- on('recall-next',recall);
+ on('recall-next',()=>{readyForRecall(flow);recall();});
+ }
+ if(flow.delayed)recall();else study();
 }
 function choices(skill,item){
  currentAttempt.itemId=item.id;
  currentAttempt.contentKey=JSON.stringify([item.study??item.evidence??item.sequence??item.image,item.question??'',item.weights??null,item.prior??null,item.positiveSuccess??null,item.positiveFailure??null]);
- frame(skill,`<h2>${item.question}</h2><p class="evidence" dir="${skill==='patterns'?'ltr':'rtl'}">${digits(item.evidence)}</p><div class="choices">${item.options.map((opt,i)=>`<button id="option-${i}">${digits(opt)}</button>`).join('')}</div>`);
+ frame(skill,`<h2>${skill==='patterns'?'لاحظ التسلسل':skill==='behavior'?'اقرأ الموقف':'تذكّر القصة'}</h2><p class="evidence" dir="${skill==='patterns'?'ltr':'rtl'}">${digits(item.evidence)}</p><h3>${item.question}</h3><div class="choices">${item.options.map((opt,i)=>`<button id="option-${i}">${digits(opt)}</button>`).join('')}</div>${skill==='events'?'<button id="story-help">ارجع للقصة قبل الإجابة</button>':''}`);
+ if(skill==='events')on('story-help',()=>{currentAttempt.assisted=true;eventMemory(item);});
  item.options.forEach((_,i)=>on('option-'+i,()=>{
   const correct=i===item.answer;
   feedback(skill,{skill,correct},correct?'إجابة صحيحة':'ليست الإجابة الأفضل',item.explanation);
@@ -186,12 +203,12 @@ function forecast(item){
    item.explanation+' التقدير الأقرب للمعطيات بالترتيب: '+reference.map(p=>num.format(p)+'٪').join('، ')+'.');
  });
 }
-function exercise(skill){
+function exercise(skill,options={}){
  const count=recent(state.history,skill).length;
  const difficulty=level(state.history,skill);
  currentAttempt={skill,difficulty,bankVersion:BANK_VERSION};
  switch(skill){
-  case 'memory':memory(difficulty);break;
+  case 'memory':memory(difficulty,options);break;
   case 'events':eventMemory(eventItem(count,difficulty));break;
   case 'updates':updateForecast(updateItem(count,difficulty));break;
   case 'patterns':
