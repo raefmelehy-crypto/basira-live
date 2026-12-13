@@ -1,5 +1,5 @@
 import {knownFace,memoryFlow,readyForRecall,showStudyAgain,memorySchedule,gradeMemory} from './memory-flow.js';
-import {insight,tips,BANK_VERSION,comparisonDifficulty} from './insights.js';
+import {insight,tips,bankVersionFor,comparisonDifficulty} from './insights.js';
 import {MEMORY_COUNT,skills,recent,level,brier,timingScore,conditionalProbability} from './core.js';
 import {loadState,storeAttempt} from './storage.js';
 import {memoryItem,behaviorItem,patternItem,forecastItem,eventItem,updateItem,visualPatternItem} from './bank.js';
@@ -55,7 +55,7 @@ const cardArt={
 function home(focus){
  const dueReview=Object.entries(state.memory).some(([index,schedule])=>schedule.due<=Date.now()&&knownFace(state.history,Number(index)));
  render(`<section class="hero"><div class="hero-text"><p class="eyebrow">تمارين قصيرة للذاكرة والتفكير</p><h1>بصيرة</h1><p>دقائق هادئة كل يوم: تتذكّر الوجوه، وتلاحظ الأنماط، وتقدّر ما قد يحدث.</p><div class="hero-actions"><button id="start" class="primary">ابدأ تمرين اليوم</button><p class="suggest">المقترح الآن: <b>${skills[recommend()][0]}</b></p></div></div><div class="hero-art hero-film"><video id="basira-intro" width="960" height="540" controls playsinline muted preload="none" poster="./hero-art.webp" aria-label="شعار بصيرة المجسّم في لقطة قصيرة. اضغط تشغيل للمشاهدة."><source src="./basira-intro-v1.mp4" type="video/mp4"></video><span class="film-caption">لحظة لبصيرة · اضغط تشغيل</span></div></section>
- ${dueReview?'<section class="install-note"><h2>مراجعة من لقاء سابق</h2><p>لو فاكر الأشخاص، تقدر تختبر ذاكرتك من غير عرض أسمائهم. لو محتاج تتعرّف عليهم تاني، اختَر تمرين الوجوه العادي؛ النبذة بتظهر فيه أولًا.</p><button id="delayed-memory">اختبرني من غير نبذة</button></section>':''}
+ ${dueReview?'<section class="install-note"><h2>مراجعة الوجوه</h2><p>فيه صورة جاهزة للمراجعة على الجهاز ده. شوفها الأول واختار لو محتاج النبذة.</p><button id="delayed-memory">شوف صورة المراجعة</button></section>':''}
  <ol class="steps"><li><b>١</b><div><strong>تمرين قصير</strong><p>اختر مهارة، أو ابدأ بالتمرين المقترح.</p></div></li><li><b>٢</b><div><strong>إجابة واضحة</strong><p>بعد كل إجابة ترى سببها بهدوء.</p></div></li><li><b>٣</b><div><strong>تذكّر في وقته</strong><p>تعود الوجوه إليك بعد فترات تطول تدريجيًا.</p></div></li></ol>
  <section class="section"><div class="section-head"><h2>اختر تمرينًا</h2><p>كل تمرين قصير ويمكن إنهاؤه في جلسة واحدة.</p></div><div class="grid">${Object.entries(skills).map(([id,[title,description]])=>`<button class="card" id="${id}">${cardArt[id]}<span class="card-body"><strong>${title}</strong><small>${description}</small><span class="go">ابدأ</span></span></button>`).join('')}</div></section>`,focus);
  for(const id of Object.keys(skills))on(id,()=>exercise(id));
@@ -116,7 +116,7 @@ function memory(difficulty,options={}){
   const delayed=flow.delayed;
   frame('memory',`<span class="badge${delayed?'':' copper'}">${delayed?'مراجعة مؤجّلة باختيارك':'٢ من ٢ · السؤال'}</span>
    <h2>${delayed?'هل تتذكّر هذا الشخص؟':item.expected.length>1?'ما اسم الشخص وأين قابلته؟':'ما اسم الشخص الذي رأيته للتو؟'}</h2>
-   <p class="lead">${delayed?'رأيت هذا الوجه في تمرين سابق. اكتب ما تتذكّره من ذلك اللقاء، دون الرجوع إلى أي ملاحظات.':'اكتب الاسم من ذاكرتك كما قرأته قبل لحظات.'}</p>
+   <p class="lead">${item.expected.length>1?'اكتب الاسم ومكان اللقاء. لو محتاج النبذة، تقدر تفتحها من غير ما تتحسب محاولة.':'اكتب الاسم الأول بس. لو محتاج النبذة، تقدر تفتحها من غير ما تتحسب محاولة.'}</p>
    <figure class="person recall-face">${portrait(item,'صورة الشخص المطلوب تذكّره')}</figure>
    <form id="recall"><label for="name">الاسم الأول</label><input id="name" autocomplete="off" maxlength="100" required>${item.expected.length>1?'<label for="meeting-place">مكان اللقاء الذي قرأته في النبذة</label><input id="meeting-place" autocomplete="off" maxlength="100" required>':''}<div class="row"><button class="primary">تحقّق من إجابتي</button></div></form><button id="memory-help">مش متذكّر؟ ورّيني النبذة</button>`);
   on('memory-help',()=>{showStudyAgain(flow);study();});
@@ -141,7 +141,7 @@ function memory(difficulty,options={}){
    flow.phase='answered';
    if(!form.isConnected)return; // the user moved to another screen while waiting
    if(saved){
-    showFeedback(correct?'إجابة صحيحة':nameCorrect&&!contextCorrect?'الاسم صحيح؛ راجع مكان اللقاء.':'خلّينا نراجع الاسم سوا.',item.explanation,correct?'good':'try');
+    showFeedback(correct?'إجابة صحيحة':nameCorrect&&!contextCorrect?'الاسم صح، راجع مكان اللقاء.':item.expected.length>1&&contextCorrect?'مكان اللقاء صح، راجع الاسم.':'خلّينا نراجع الاسم سوا.',item.explanation,correct?'good':'try');
     return;
    }
    updateStorageStatus();
@@ -154,22 +154,34 @@ function memory(difficulty,options={}){
  const [name,place,detail]=item.study.split(' · ');
  const facts=detail===undefined?`<p class="evidence">${item.study}</p>`:
   `<dl class="facts"><div><dt>مكان اللقاء</dt><dd>${place}</dd></div><div><dt>تفصيلة تساعدك على التذكّر</dt><dd>${detail}</dd></div></dl>`;
- frame('memory',`<span class="badge copper">١ من ٢ · النبذة</span><h2>تعرّف على هذا الشخص</h2><p class="note">شخصية من الخيال للتدريب على الاسم ومكان اللقاء.</p>
+ frame('memory',`<span class="badge copper">١ من ٢ · النبذة</span><h2>تعرّف على هذا الشخص</h2><p class="note">${item.expected.length>1?'الشخصية خيالية. بعد «جاهز» هنسألك عن الاسم ومكان اللقاء.':'الشخصية خيالية. بعد «جاهز» هنسألك عن الاسم الأول بس.'}</p>
   <figure class="person">${portrait(item,'صورة '+name)}<figcaption><span class="tag">الاسم</span><strong class="person-name">${name}</strong></figcaption></figure>
   ${facts}
   <ol class="how"><li>اقرأ الاسم جيدًا وانظر إلى الوجه.</li><li>اربط الاسم بمكان اللقاء وبالتفصيلة.</li><li>عندما تشعر أنك حفظت الاسم، اضغط «جاهز».</li></ol>
   <div class="row"><button class="primary" id="recall-next">جاهز</button></div>`);
  on('recall-next',()=>{readyForRecall(flow);recall();});
  }
- if(flow.delayed)recall();else study();
+ if(!flow.delayed){study();return;}
+ // Local history can belong to another person on a shared device.
+ frame('memory',`<h2>تعرف الوجه ده؟</h2><p>لو الصورة جديدة عليك أو مش متأكد، افتح النبذة الأول. اختيارك هنا مش محسوب في النتيجة.</p>
+ <figure class="person recall-face">${portrait(item,'صورة للمراجعة')}</figure>
+ <div class="row"><button class="primary" id="introduce">عرّفني بالشخص</button><button id="recognize">فاكر الوجه، اختبرني من غير نبذة</button></div>`);
+ on('introduce',study);
+ on('recognize',recall);
 }
 function choices(skill,item){
  currentAttempt.itemId=item.id;
  currentAttempt.contentKey=JSON.stringify([item.study??item.evidence??item.sequence??item.image,item.question??'',item.weights??null,item.prior??null,item.positiveSuccess??null,item.positiveFailure??null]);
- frame(skill,`<h2>${skill==='patterns'?'لاحظ التسلسل':skill==='behavior'?'اقرأ الموقف':'تذكّر القصة'}</h2><p class="evidence" dir="${skill==='patterns'?'ltr':'rtl'}">${digits(item.evidence)}</p><h3>${item.question}</h3><div class="choices">${item.options.map((opt,i)=>`<button id="option-${i}">${digits(opt)}</button>`).join('')}</div>${skill==='events'?'<button id="story-help">ارجع للقصة قبل الإجابة</button>':''}`);
+ frame(skill,`<h2>${skill==='patterns'?'لاحظ التسلسل':skill==='behavior'?'اقرأ الموقف':'تذكّر القصة'}</h2><p class="evidence" dir="${skill==='patterns'?'ltr':'rtl'}">${digits(item.evidence)}</p><h3>${digits(item.question)}</h3><div class="choices">${item.options.map((opt,i)=>`<button id="option-${i}">${digits(opt)}</button>`).join('')}</div>${skill==='events'?'<button id="story-help">ارجع للقصة قبل الإجابة</button>':''}`);
  if(skill==='events')on('story-help',()=>{currentAttempt.assisted=true;eventMemory(item);});
  item.options.forEach((_,i)=>on('option-'+i,()=>{
   const correct=i===item.answer;
+  if(skill==='behavior'){
+   const best=item.options[item.answer];
+   feedback(skill,{skill,correct},correct?'اختيارك في محلّه':'الإجابة الأقرب للموقف',best+'<br><br>'+item.explanation);
+   document.querySelector('.answer').scrollIntoView({block:'nearest'});
+   return;
+  }
   feedback(skill,{skill,correct},correct?'إجابة صحيحة':'ليست الإجابة الأفضل',item.explanation);
  }));
 }
@@ -206,7 +218,7 @@ function forecast(item){
 function exercise(skill,options={}){
  const count=recent(state.history,skill).length;
  const difficulty=level(state.history,skill);
- currentAttempt={skill,difficulty,bankVersion:BANK_VERSION};
+ currentAttempt={skill,difficulty,bankVersion:bankVersionFor(skill)};
  switch(skill){
   case 'memory':memory(difficulty,options);break;
   case 'events':eventMemory(eventItem(count,difficulty));break;
@@ -215,7 +227,10 @@ function exercise(skill,options={}){
    if(count%2===0)visualPatterns(visualPatternItem(count,difficulty));
    else choices(skill,patternItem(count,difficulty));
    break;
-  case 'behavior':choices(skill,behaviorItem(count,difficulty));break;
+  case 'behavior':{
+   const attempts=recent(state.history,skill).filter(x=>x.bankVersion===currentAttempt.bankVersion&&x.difficulty===difficulty);
+   choices(skill,behaviorItem(attempts.length,difficulty));break;
+  }
   case 'forecast':forecast(forecastItem(count,difficulty));break;
  }
 }

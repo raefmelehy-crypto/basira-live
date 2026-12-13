@@ -1,15 +1,16 @@
 // Descriptive within-task feedback, not an estimate of general cognitive ability.
 export const BANK_VERSION='expanded-1';
+export const bankVersionFor=skill=>skill==='behavior'?'behavior-2':BANK_VERSION;
 export const tips={
  memory:'اربط الاسم بتفصيلة واضحة في الوجه ومكان اللقاء، وقل الرابط لنفسك مرة قبل الاسترجاع.',
  events:'قسّم القصة لمشاهد قصيرة، واربط كل حدث بما سبقه بدل محاولة حفظ الكلمات.',
  patterns:'افحص الشكل واللون والحجم كلًّا على حدة، وفي الأرقام جرّب الفروق ثم المواقع المتبادلة.',
- behavior:'اكتب تفسيرًا بديلًا، ثم اسأل: ما المعلومة التي يمكن أن تُثبت أن انطباعي الأول غلط؟',
+ behavior:'ارجع للموقف واسأل نفسك إيه اللي اتقال فعلًا وإيه اللي افترضته من عندك.',
  forecast:'ابدأ بنسب الحالات المشابهة، ووزّع تقديرك على أكثر من موعد؛ النتيجة الواحدة لا تكفي للحكم.',
  updates:'بعد الدليل الجديد، قارن الحالات التي ظهر فيها الدليل فقط، حتى لو خالف توقّعك الأول.'
 };
 export function insight(history,skill,difficulty){
- const eligible=history.filter(x=>x.skill===skill&&x.difficulty===difficulty&&x.bankVersion===BANK_VERSION&&typeof x.correct==='boolean'&&x.assisted!==true&&(skill!=='memory'||x.delayed===true));
+ const eligible=history.filter(x=>x.skill===skill&&x.difficulty===difficulty&&x.bankVersion===bankVersionFor(skill)&&typeof x.correct==='boolean'&&x.assisted!==true&&(skill!=='memory'||x.delayed===true));
  // Compare distinct items only; repeated exposure can inflate apparent gains.
  const seen=new Set();
  const candidates=skill==='memory'?[...eligible].reverse():eligible;
@@ -23,4 +24,4 @@ export function insight(history,skill,difficulty){
  return {ready:true,count:rows.length,metric,before:score(before),after:score(after)};
 }
 
-export function comparisonDifficulty(history,skill,fallback=1){return history.filter(x=>x.skill===skill&&x.bankVersion===BANK_VERSION&&Number.isInteger(x.difficulty)).at(-1)?.difficulty??fallback;}
+export function comparisonDifficulty(history,skill,fallback=1){return history.filter(x=>x.skill===skill&&x.bankVersion===bankVersionFor(skill)&&Number.isInteger(x.difficulty)).at(-1)?.difficulty??fallback;}
