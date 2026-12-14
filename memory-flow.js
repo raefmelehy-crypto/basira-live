@@ -17,7 +17,7 @@ export function gradeMemory(expected,name,place=''){
  const target=normalize(expected[0]),answer=normalize(name);
  const nameCorrect=answer===target||(aliases[target]??[]).includes(answer);
  const cleanPlace=value=>normalize(value).replace(/^في +/,'').replace(/[.،,؟!]+$/,'').trim();
- const places={'معرض الكتب':['معرض الكتاب'],'محطة القطار':['محطة القطر','محطة القطارات'],'النادي الرياضي':['النادي'],'مقهى المحطة':['قهوة المحطة']};
+ const places={'معرض الكتب':['معرض الكتاب'],'محطة القطار':['محطة القطر','محطة القطارات'],'النادي الرياضي':['النادي'],'مقهى المحطة':['قهوة المحطة'],'الصيدلية':['صيدلية','الاجزخانة'],'مكتب البريد':['البريد'],'سوق الخضار':['سوق الخضرة'],'ملعب الكرة':['الملعب'],'حديقة الحيوان':['جنينة الحيوانات']};
  const contextCorrect=expected.length<2||[expected[1],...(places[expected[1]]??[])].some(x=>cleanPlace(x)===cleanPlace(place));
  return {correct:nameCorrect&&contextCorrect,nameCorrect,contextCorrect};
 }

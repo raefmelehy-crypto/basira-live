@@ -2,6 +2,7 @@ import {knownFace,memoryFlow,readyForRecall,showStudyAgain,memorySchedule,gradeM
 import {insight,tips,bankVersionFor,comparisonDifficulty} from './insights.js';
 import {MEMORY_COUNT,skills,recent,level,brier,timingScore,conditionalProbability} from './core.js';
 import {loadState,storeAttempt} from './storage.js';
+import {dayKey,nextTrack,dailyAttempts,sessionOrder,streak,timeUp,DAILY_MINUTES} from './daily.js';
 import {memoryItem,behaviorItem,patternItem,forecastItem,eventItem,updateItem,visualPatternItem} from './bank.js';
 
 const screen=document.querySelector('#screen');
@@ -9,6 +10,7 @@ const num=new Intl.NumberFormat('ar-EG',{maximumFractionDigits:3});
 const digits=value=>String(value).replace(/[0-9]+/g,n=>num.format(Number(n)));
 let state=loadState(localStorage);
 let currentAttempt={};
+let daily=null; // {day,startedAt} while the daily session is running
 function save(entry){
  const attempt={...currentAttempt,...entry};
  try{
@@ -53,13 +55,16 @@ const cardArt={
  updates:`<span class="art art-wide" aria-hidden="true"><span class="art-dial"></span></span>`
 };
 function home(focus){
+ daily=null;
  const dueReview=Object.entries(state.memory).some(([index,schedule])=>schedule.due<=Date.now()&&knownFace(state.history,Number(index)));
  render(`<section class="hero"><div class="hero-text"><p class="eyebrow">تمارين قصيرة للذاكرة والتفكير</p><h1>بصيرة</h1><p>دقائق هادئة كل يوم: تتذكّر الوجوه، وتلاحظ الأنماط، وتقدّر ما قد يحدث.</p><div class="hero-actions"><button id="start" class="primary">ابدأ تمرين اليوم</button><p class="suggest">المقترح الآن: <b>${skills[recommend()][0]}</b></p></div></div><div class="hero-art hero-film"><video id="basira-intro" width="960" height="540" controls playsinline muted preload="none" poster="./hero-art.webp" aria-label="شعار بصيرة المجسّم في لقطة قصيرة. اضغط تشغيل للمشاهدة."><source src="./basira-intro-v1.mp4" type="video/mp4"></video><span class="film-caption">لحظة لبصيرة · اضغط تشغيل</span></div></section>
  ${dueReview?'<section class="install-note"><h2>مراجعة الوجوه</h2><p>فيه صورة جاهزة للمراجعة على الجهاز ده. شوفها الأول واختار لو محتاج النبذة.</p><button id="delayed-memory">شوف صورة المراجعة</button></section>':''}
+ ${dailyCard()}
  <ol class="steps"><li><b>١</b><div><strong>تمرين قصير</strong><p>اختر مهارة، أو ابدأ بالتمرين المقترح.</p></div></li><li><b>٢</b><div><strong>إجابة واضحة</strong><p>بعد كل إجابة ترى سببها بهدوء.</p></div></li><li><b>٣</b><div><strong>تذكّر في وقته</strong><p>تعود الوجوه إليك بعد فترات تطول تدريجيًا.</p></div></li></ol>
  <section class="section"><div class="section-head"><h2>اختر تمرينًا</h2><p>كل تمرين قصير ويمكن إنهاؤه في جلسة واحدة.</p></div><div class="grid">${Object.entries(skills).map(([id,[title,description]])=>`<button class="card" id="${id}">${cardArt[id]}<span class="card-body"><strong>${title}</strong><small>${description}</small><span class="go">ابدأ</span></span></button>`).join('')}</div></section>`,focus);
  for(const id of Object.keys(skills))on(id,()=>exercise(id));
  on('start',()=>exercise(recommend()));
+ if(document.getElementById('daily-start'))on('daily-start',startDaily);
  if(dueReview)on('delayed-memory',()=>exercise('memory',{delayedRequested:true}));
 }
 function recommend(){
@@ -67,7 +72,7 @@ function recommend(){
  return ['events','patterns','behavior','forecast','updates'].sort((a,b)=>recent(state.history,a).length-recent(state.history,b).length)[0];
 }
 function frame(skill,body){
- render(`<section class="panel"><p class="eyebrow">${skills[skill][0]}</p>${body}</section>`);
+ render(`<section class="panel">${daily?dailyBar():''}<p class="eyebrow">${skills[skill][0]}</p>${body}</section>`);
 }
 function feedback(skill,entry,title,explanation){
  save(entry);
@@ -76,8 +81,8 @@ function feedback(skill,entry,title,explanation){
 function showFeedback(title,explanation,tone='good'){
  const container=screen.querySelector('.panel');
  for(const control of container.querySelectorAll('button,input'))control.disabled=true;
- container.insertAdjacentHTML('beforeend',`<div class="answer ${tone}" role="status"><strong>${title}</strong><p>${digits(explanation)}</p><p class="coach-tip"><b>خطوة تساعدك:</b> ${tips[currentAttempt.skill]??''}</p></div><div class="row"><button class="primary" id="continue">التمرين التالي</button><button id="review">تقدّمك</button>${currentAttempt.skill==='memory'?'<button id="memory-relearn">راجع النبذة وجرّب تاني</button>':''}</div>${state.warning?'<p class="note">لم نتمكن من حفظ هذه النتيجة على هذا الجهاز.</p>':''}`);
- on('continue',()=>exercise(recommend()));
+ container.insertAdjacentHTML('beforeend',`<div class="answer ${tone}" role="status"><strong>${title}</strong><p>${digits(explanation)}</p><p class="coach-tip"><b>خطوة تساعدك:</b> ${tips[currentAttempt.skill]??''}</p></div><div class="row"><button class="primary" id="continue">${daily?'السؤال التالي في جلسة اليوم':'التمرين التالي'}</button><button id="review">تقدّمك</button>${currentAttempt.skill==='memory'?'<button id="memory-relearn">راجع النبذة وجرّب تاني</button>':''}</div>${state.warning?'<p class="note">لم نتمكن من حفظ هذه النتيجة على هذا الجهاز.</p>':''}`);
+ on('continue',()=>daily?nextDaily():exercise(recommend()));
  on('review',progress);
  if(currentAttempt.skill==='memory'){const index=currentAttempt.memoryIndex;on('memory-relearn',()=>exercise('memory',{index}));}
  document.querySelector('#continue').focus();
@@ -95,7 +100,7 @@ async function oneTabAtATime(name,task){
  return run();
 }
 function portrait(item,label){
- return Number.isInteger(item.faceSlot)?`<div class="portrait portrait-atlas face-slot-${item.faceSlot}" role="img" aria-label="${label}"></div>`:`<img class="portrait" alt="${label}" src="./${item.image}">`;
+ return Number.isInteger(item.faceSlot)?`<div class="portrait portrait-atlas${item.faceAtlas>1?` atlas-${item.faceAtlas}`:''} face-slot-${item.faceSlot}" role="img" aria-label="${label}"></div>`:`<img class="portrait" alt="${label}" src="./${item.image}">`;
 }
 function memory(difficulty,options={}){
  const index=Number.isInteger(options.index)&&options.index>=0&&options.index<MEMORY_COUNT?options.index:options.delayedRequested?Object.entries(state.memory).filter(([i,x])=>x.due<=Date.now()&&knownFace(state.history,Number(i))).sort((a,b)=>a[1].due-b[1].due).map(([i])=>Number(i))[0]:memoryNext();
@@ -219,6 +224,7 @@ function exercise(skill,options={}){
  const count=recent(state.history,skill).length;
  const difficulty=level(state.history,skill);
  currentAttempt={skill,difficulty,bankVersion:bankVersionFor(skill)};
+ if(daily)currentAttempt.daily=daily.day;
  switch(skill){
   case 'memory':memory(difficulty,options);break;
   case 'events':eventMemory(eventItem(count,difficulty));break;
@@ -235,6 +241,7 @@ function exercise(skill,options={}){
  }
 }
 function progress(){
+ daily=null;
  state=loadState(localStorage);
  const rate=entries=>entries.length?digits(Math.round(100*entries.filter(x=>x.correct).length/entries.length))+'٪':'لسه مفيش محاولات';
  const mean=(entries,key)=>{const scored=entries.filter(x=>Number.isFinite(x[key]));return scored.length?num.format(scored.reduce((s,x)=>s+x[key],0)/scored.length):'لسه مفيش درجات';};
@@ -251,7 +258,7 @@ function progress(){
   const label=id==='forecast'?'خطأ التوقيت في آخر ١٠ محاولات؛ الأقل أفضل':id==='updates'?'خطأ التقدير بعد الدليل في آخر ١٠ محاولات؛ الأقل أفضل':'الإجابات الصحيحة في آخر ١٠ محاولات';
   return '<article class="card coaching-card"><strong>'+title+'</strong><div class="metric">'+(all.length?metric:'لم تبدأ بعد')+'</div><small>'+label+'</small><small>عدد المحاولات: '+digits(all.length)+' · المستوى الحالي: '+digits(level(state.history,id))+'</small>'+compare(id)+'<p class="coach-tip"><b>جرّب في المرة الجاية:</b> '+tips[id]+'</p><button class="practice-skill" data-skill="'+id+'">درّب '+title+'</button></article>';
  }).join('');
- render('<section class="panel"><h2>تقدّمك وخطوتك الجاية</h2><p class="lead">كل مسار له مقياس يناسبه. المقارنة بتفصل مستويات الصعوبة والأسئلة المكررة؛ النتائج تخص التمارين دي وحدها.</p><div class="grid stats">'+cards+'</div><details><summary>كيف نقرأ التقدّم؟</summary><p>المقارنة تبدأ بعد ١٠ أسئلة مختلفة في مستوى آخر محاولة ومن البنك الحالي، وتقارن خمسًا بخمس. للأسئلة نأخذ أول محاولة كي لا ترفع الألفة النتيجة؛ وللوجوه نأخذ أحدث استرجاع مؤجّل لكل وجه كي تعكس النتيجة النسيان اللاحق. تغيّر نوع الأسئلة، والألفة بها، والصدفة قد تؤثر في النتيجة؛ عشان كده لا نعرضها كقياس ذكاء أو دقة تنبؤ في الحياة. سجلّك القديم محفوظ، لكنه لا يدخل مقارنة البنك الجديد.</p><p>النسبة العامة في الوجوه تشمل اللقاءات الفورية والمتأخرة. النسبة المذكورة داخل بطاقة الوجوه تخص اللقاءات المتأخرة فقط. أخطاء التوقيت والتقدير أرقام من صفر إلى واحد؛ الأقل أفضل.</p></details><details><summary>مصادر علمية</summary><p><a href="https://doi.org/10.1177/1529100612453266">التذكّر والمراجعة المتباعدة</a><br><a href="https://doi.org/10.1177/0956797614524255">التدريب على تقدير الاحتمالات</a><br><a href="https://doi.org/10.1177/1529100616661983">حدود انتقال أثر التدريب للحياة اليومية</a></p></details></section>');
+ render('<section class="panel"><h2>تقدّمك وخطوتك الجاية</h2><p class="lead">كل مسار له مقياس يناسبه. المقارنة بتفصل مستويات الصعوبة والأسئلة المكررة؛ النتائج تخص التمارين دي وحدها.</p>'+streakCard()+'<div class="grid stats">'+cards+'</div><details><summary>كيف نقرأ التقدّم؟</summary><p>المقارنة تبدأ بعد ١٠ أسئلة مختلفة في مستوى آخر محاولة ومن البنك الحالي، وتقارن خمسًا بخمس. للأسئلة نأخذ أول محاولة كي لا ترفع الألفة النتيجة؛ وللوجوه نأخذ أحدث استرجاع مؤجّل لكل وجه كي تعكس النتيجة النسيان اللاحق. تغيّر نوع الأسئلة، والألفة بها، والصدفة قد تؤثر في النتيجة؛ عشان كده لا نعرضها كقياس ذكاء أو دقة تنبؤ في الحياة. سجلّك القديم محفوظ، لكنه لا يدخل مقارنة البنك الجديد.</p><p>النسبة العامة في الوجوه تشمل اللقاءات الفورية والمتأخرة. النسبة المذكورة داخل بطاقة الوجوه تخص اللقاءات المتأخرة فقط. أخطاء التوقيت والتقدير أرقام من صفر إلى واحد؛ الأقل أفضل.</p></details><details><summary>مصادر علمية</summary><p><a href="https://doi.org/10.1177/1529100612453266">التذكّر والمراجعة المتباعدة</a><br><a href="https://doi.org/10.1177/0956797614524255">التدريب على تقدير الاحتمالات</a><br><a href="https://doi.org/10.1177/1529100616661983">حدود انتقال أثر التدريب للحياة اليومية</a></p></details></section>');
  for(const button of screen.querySelectorAll('.practice-skill'))button.addEventListener('click',()=>exercise(button.dataset.skill));
 }
 window.addEventListener('basira-restored',()=>{state=loadState(localStorage);updateStorageStatus();home();});
@@ -294,8 +301,8 @@ function eventMemory(item) {
  currentAttempt.itemId=item.id;
  currentAttempt.contentKey=JSON.stringify([item.study??item.evidence??item.sequence??item.image,item.question??'',item.weights??null,item.prior??null,item.positiveSuccess??null,item.positiveFailure??null]);
  frame('events',`<span class="badge copper">قصة قصيرة</span><h2>اقرأ القصة بتمهّل</h2>
-  <img class="scene" src="./station.webp" alt="محطة قطار، مكان القصة">
-  <p class="evidence">${item.study}</p>
+  ${item.study.includes('المحطة')?'<img class="scene" src="./station.webp" alt="محطة قطار، مكان القصة">':''}
+  <p class="evidence">${digits(item.study)}</p>
   <p>القصة من الخيال. تخيّل المشهد خطوة بخطوة، ثم اضغط «جاهز» لتجيب عن سؤال واحد.</p>
   <div class="row"><button class="primary" id="event-recall">جاهز</button></div>`);
  on('event-recall',()=>choices('events',{...item,evidence:'تذكّر القصة، ثم اختر الإجابة.'}));
@@ -364,4 +371,52 @@ function visualPatterns(item) {
   feedback('patterns',{skill:'patterns',correct:index===item.answer},
    index===item.answer?'إجابة صحيحة':'انظر إلى الشكل واللون والحجم كلٍّ على حدة',item.explanation);
  }));
+}
+
+// Daily session: one question from each track in a fixed daily order, about five minutes.
+function dailySkips(){return memoryNext()===undefined?['memory']:[];}
+function dailyTotal(day){const skip=dailySkips();return sessionOrder(day).filter(t=>!skip.includes(t)||dailyAttempts(state.history,day).some(x=>x.skill===t)).length;}
+function dailyBar(){
+ const done=dailyAttempts(state.history,daily.day).length,total=dailyTotal(daily.day);
+ const step=Math.min(done+1,total);
+ return `<div class="daily-bar"><span>جلسة اليوم · السؤال ${digits(step)} من ${digits(total)}</span><progress max="${total}" value="${done}" aria-label="تقدّم جلسة اليوم"></progress></div>`;
+}
+function streakText(info){
+ if(info.current===0)return 'ابدأ سلسلة أيامك اليوم.';
+ return info.current===1?'يوم واحد متتالٍ.':'أيام متتالية: '+digits(info.current)+'.';
+}
+function dailyCard(){
+ const day=dayKey(),info=streak(state.history,day),done=dailyAttempts(state.history,day).length;
+ const left=nextTrack(state.history,day,{skip:dailySkips(),startedAt:Infinity});
+ const label=left===undefined?'':done?'أكمل جلسة اليوم':'ابدأ جلسة اليوم';
+ return `<section class="daily-card"><div><p class="eyebrow">جلسة اليوم · ${digits(DAILY_MINUTES)} دقائق</p><h2>${left===undefined?'أنهيت جلسة اليوم':'سؤال من كل مسار'}</h2><p>${left===undefined?'أحسنت. تعود جلسة جديدة غدًا بترتيب مختلف.':'ستة أسئلة قصيرة متنوعة، مرة واحدة كل يوم. تُحسب في السلسلة بعد ثلاث إجابات.'}</p><p class="streak"><b>${streakText(info)}</b>${info.best>1?' أطول سلسلة: '+digits(info.best)+' أيام.':''}</p></div>${label?`<button class="primary" id="daily-start">${label}</button>`:''}</section>`;
+}
+function streakCard(){
+ const info=streak(state.history,dayKey());
+ return '<article class="card coaching-card streak-card"><strong>جلسة اليوم</strong><div class="metric">'+(info.current?digits(info.current):'٠')+'</div><small>أيام متتالية أكملت فيها ثلاث إجابات على الأقل من جلسة اليوم</small><small>أطول سلسلة: '+digits(info.best)+' · إجابات اليوم: '+digits(info.today)+'</small></article>';
+}
+function startDaily(){
+ // Coming back later the same day starts the five minutes again for what is left.
+ daily={day:dayKey(),startedAt:Date.now()};
+ nextDaily();
+}
+function nextDaily(){
+ state=loadState(localStorage);
+ const now=Date.now();
+ if(daily.day!==dayKey(now)){dailySummary();return;}
+ const track=nextTrack(state.history,daily.day,{skip:dailySkips(),startedAt:daily.startedAt,now});
+ if(track===undefined){dailySummary();return;}
+ exercise(track);
+}
+function dailySummary(){
+ const day=daily?.day??dayKey();
+ daily=null;
+ state=loadState(localStorage);
+ const done=dailyAttempts(state.history,day),correct=done.filter(x=>x.correct).length,info=streak(state.history,dayKey());
+ const left=nextTrack(state.history,dayKey(),{skip:dailySkips(),startedAt:Infinity});
+ render(`<section class="panel daily-summary"><span class="badge copper">جلسة اليوم</span><h2>${left===undefined?'انتهت جلسة اليوم':'انتهى وقت جلسة اليوم'}</h2>
+  <div class="grid stats"><article class="card coaching-card"><strong>أسئلة أجبتها</strong><div class="metric">${digits(done.length)}</div></article><article class="card coaching-card"><strong>إجابات صحيحة</strong><div class="metric">${digits(correct)}</div></article><article class="card coaching-card"><strong>أيام متتالية</strong><div class="metric">${digits(info.current)}</div></article></div>
+  <p class="lead">${info.todayDone?'احتُسب اليوم في سلسلتك. ':'أجب عن ثلاثة أسئلة على الأقل ليُحتسب اليوم في السلسلة. '}${left===undefined?'تعود جلسة جديدة غدًا.':'يمكنك إكمال ما تبقّى من الأسئلة من الصفحة الرئيسية.'}</p>
+  <div class="row"><button class="primary" id="summary-home">الصفحة الرئيسية</button><button id="summary-progress">تقدّمك</button></div></section>`);
+ on('summary-home',()=>home());on('summary-progress',progress);
 }
