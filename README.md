@@ -1,5 +1,7 @@
-# بصيرة · الإصدار ١
+# بصيرة · الإصدار ٢
 
-https://raefmelehy-crypto.github.io/basira-live/?v=1
+https://raefmelehy-crypto.github.io/basira-live/?v=2
 
-Source 6e559f9b26bdb7a64e9d55cd675fe4790d24dd46. Memory training introduces each face before normal questions, separates name and meeting place, offers relearning before grading and keeps earned future spacing.33 automated checks pass. Six tracks reviewed on mobile-sized Chrome. No runtime keys or result synchronization.
+نسخة احتياطية: https://basira-live.pages.dev/?v=2
+
+Version 2, 14 December 2026. 36 practice faces, 12 story settings, a 5-minute daily session with a streak. Earlier saved results and backup files still load. 43 automated checks pass. No runtime keys or result synchronization.

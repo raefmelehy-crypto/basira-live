@@ -17,7 +17,7 @@ async function copy(){
 document.getElementById('copy-app').addEventListener('click',copy);
 document.getElementById('share-app').addEventListener('click',async()=>{
  if(!navigator.share){await copy();return;}
- try{await navigator.share({title:'بصيرة | رائف المليحي | الإصدار ١',text:'بصيرة من رائف المليحي، الإصدار ١. تمارين قصيرة للذاكرة وفهم المواقف، على مهل.',url});}
+ try{await navigator.share({title:'بصيرة | رائف المليحي | الإصدار ٢',text:'بصيرة من رائف المليحي، الإصدار ٢. تمارين قصيرة للذاكرة وفهم المواقف، على مهل.',url});}
  catch(error){if(error.name!=='AbortError')status.textContent='المشاركة ما كملتش. تقدر تنسخ الرابط بدلًا منها.';}
 });
 
