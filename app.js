@@ -183,7 +183,7 @@ function memory(difficulty,options={}){
 function choices(skill,item){
  currentAttempt.itemId=item.id;
  currentAttempt.contentKey=contentKeyOf(item);
- frame(skill,`<h2>${skill==='patterns'?L('لاحظ التسلسل','Look at the sequence'):skill==='behavior'?L('اقرأ الموقف','Read the situation'):L('تذكّر القصة','Remember the story')}</h2><p class="evidence" dir="${skill==='patterns'?'ltr':isEn?'ltr':'rtl'}">${digits(item.evidence)}</p><h3>${digits(item.question)}</h3><div class="choices">${item.options.map((opt,i)=>`<button id="option-${i}">${digits(opt)}</button>`).join('')}</div>${skill==='events'?`<button id="story-help">${L('ارجع للقصة قبل الإجابة','Go back to the story before answering')}</button>`:''}`);
+ frame(skill,`<h2>${skill==='patterns'?L('لاحظ التسلسل','Look at the sequence'):skill==='behavior'?L('اقرأ الموقف','Read the situation'):L('تذكّر القصة','Remember the story')}</h2><p class="evidence"${skill==='patterns'?' dir="ltr"':isEn?'':' dir="rtl"'}>${digits(item.evidence)}</p><h3>${digits(item.question)}</h3><div class="choices">${item.options.map((opt,i)=>`<button id="option-${i}">${digits(opt)}</button>`).join('')}</div>${skill==='events'?`<button id="story-help">${L('ارجع للقصة قبل الإجابة','Go back to the story before answering')}</button>`:''}`);
  if(skill==='events')on('story-help',()=>{currentAttempt.assisted=true;eventMemory(item);});
  item.options.forEach((_,i)=>on('option-'+i,()=>{
   const correct=i===item.answer;

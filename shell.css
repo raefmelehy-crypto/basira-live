@@ -28,3 +28,5 @@ header{flex-wrap:wrap}nav{flex-wrap:wrap;justify-content:flex-start}
 :root:lang(en){font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,BasiraArabic,sans-serif}
 :root:lang(en) .lang-switch{font-family:BasiraArabic,system-ui,sans-serif}
 [dir=ltr] .go::after{transform:rotate(-135deg)}
+:root:lang(en) .how li::before{content:counter(how,decimal)}
+:root:lang(en) .choices button::before{content:counter(opt,decimal)}
