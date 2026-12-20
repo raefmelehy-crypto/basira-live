@@ -2,6 +2,8 @@
 // Self-contained enhancement. It never touches attempts, scoring or schedules.
 // Sound is off by default. Nothing plays without a real user click.
 
+import {L} from './i18n.js';
+
 const PREF_KEY = 'basira-pref:sound';
 const CHIME_SRC = './soft-chime-v1.mp3';
 const WELCOME_SRC = './welcome-v1.mp3';
@@ -60,12 +62,12 @@ let toggle, listen, status;
 
 function setWelcomeLabel(playing) {
   if (!listen) return;
-  listen.textContent = playing ? 'إيقاف الترحيب' : 'استمع للترحيب';
+  listen.textContent = playing ? L('إيقاف الترحيب', 'Stop the welcome') : L('استمع للترحيب', 'Play the welcome (in Arabic)');
   listen.setAttribute('aria-pressed', String(playing));
 }
 
 function renderToggle() {
-  toggle.textContent = soundOn ? 'إيقاف الصوت' : 'تشغيل الصوت';
+  toggle.textContent = soundOn ? L('إيقاف الصوت', 'Sound off') : L('تشغيل الصوت', 'Sound on');
   toggle.setAttribute('aria-pressed', String(soundOn));
 }
 
@@ -79,10 +81,10 @@ function buildControls() {
 
   const title = document.createElement('h3');
   title.id = 'delight-sound-title';
-  title.textContent = 'الصوت';
+  title.textContent = L('الصوت', 'Sound');
 
   const text = document.createElement('p');
-  text.textContent = 'نغمة هادئة عند بدء التدريب. الصوت مقفول لحد ما تشغّله بنفسك.';
+  text.textContent = L('نغمة هادئة عند بدء التدريب. الصوت مقفول لحد ما تشغّله بنفسك.', 'A soft chime when you start training. Sound stays off until you turn it on yourself.');
 
   const row = document.createElement('div');
   row.className = 'delight-row';
@@ -95,7 +97,7 @@ function buildControls() {
     soundOn = !soundOn;
     writePref(soundOn);
     renderToggle();
-    status.textContent = soundOn ? 'الصوت شغّال.' : 'الصوت مقفول.';
+    status.textContent = soundOn ? L('الصوت شغّال.', 'Sound is on.') : L('الصوت مقفول.', 'Sound is off.');
     // Confirm with the chime, unless the welcome message is already speaking.
     if (!soundOn) stopAll();
     else if (!players.welcome || players.welcome.paused) chime();
@@ -115,7 +117,7 @@ function buildControls() {
     if (result !== 'ok') {
       setWelcomeLabel(false);
       // A mute, close or hidden page while loading is a stop, not a failure.
-      if (result !== 'AbortError') status.textContent = 'الترحيب مش متاح دلوقتي.';
+      if (result !== 'AbortError') status.textContent = L('الترحيب مش متاح دلوقتي.', 'The welcome isn\'t available right now.');
     }
   });
 

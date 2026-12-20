@@ -9,6 +9,14 @@ export const tips={
  forecast:'ابدأ بنسب الحالات المشابهة، ووزّع تقديرك على أكثر من موعد؛ النتيجة الواحدة لا تكفي للحكم.',
  updates:'بعد الدليل الجديد، قارن الحالات التي ظهر فيها الدليل فقط، حتى لو خالف توقّعك الأول.'
 };
+export const tipsEn={
+ memory:'Link the name to a clear detail in the face and to the meeting place, and say the link to yourself once before you recall.',
+ events:'Split the story into short scenes, and link each event to the one before it instead of memorizing the words.',
+ patterns:'Check shape, color and size one at a time. With numbers, try the gaps first, then alternating positions.',
+ behavior:'Go back to the situation and ask yourself what was actually said and what you assumed yourself.',
+ forecast:'Start from the share of similar cases, and spread your estimate over more than one time; a single result is not enough to judge.',
+ updates:'After new evidence, compare only the cases where the evidence appeared, even if it goes against your first guess.'
+};
 export function insight(history,skill,difficulty){
  const eligible=history.filter(x=>x.skill===skill&&x.difficulty===difficulty&&x.bankVersion===bankVersionFor(skill)&&typeof x.correct==='boolean'&&x.assisted!==true&&(skill!=='memory'||x.delayed===true));
  // Compare distinct items only; repeated exposure can inflate apparent gains.

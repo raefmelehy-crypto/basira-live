@@ -8,6 +8,14 @@ export const skills = {
  forecast:['التوقّع والتوقيت','وزّع تقديرك على المواعيد الممكنة لحدث قادم.'],
  updates:['معلومة جديدة','قدّر احتمالًا، ثم عدّله بهدوء عندما تصلك معلومة جديدة.']
 };
+export const skillsEn = {
+ memory:['Faces and names','Meet someone new, then recall their name a little later and at a later meeting.'],
+ events:['Story details','Read a short story, then recall what happened in it and in what order.'],
+ patterns:['Patterns','Find the rule that links the items, and pick what comes next.'],
+ behavior:['Reading behavior','Pick the fairest way to understand why someone acted as they did, before judging them.'],
+ forecast:['Forecasting and timing','Spread your estimate across the possible times of an upcoming event.'],
+ updates:['New information','Estimate a probability, then adjust it calmly when new information arrives.']
+};
 export function recent(history, skill){return history.filter(entry=>entry.skill===skill);}
 export function level(history, skill){
  const answers=recent(history,skill).slice(-5);
