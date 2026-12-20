@@ -71,9 +71,13 @@ function home(focus){
  if(document.getElementById('daily-start'))on('daily-start',startDaily);
  if(dueReview)on('delayed-memory',()=>exercise('memory',{delayedRequested:true}));
 }
+// The suggested exercise rotates: the least practiced track first, never the one just played.
+// Faces due for review have their own card on the home page, so they don't take over here.
 function recommend(){
- if(memoryNext()!==undefined)return 'memory';
- return ['events','patterns','behavior','forecast','updates'].sort((a,b)=>recent(state.history,a).length-recent(state.history,b).length)[0];
+ const last=state.history.at(-1)?.skill;
+ const tracks=Object.keys(skills).filter(t=>t!=='memory'||memoryNext()!==undefined);
+ const pool=tracks.length>1?tracks.filter(t=>t!==last):tracks;
+ return pool.sort((a,b)=>recent(state.history,a).length-recent(state.history,b).length)[0];
 }
 function frame(skill,body){
  render(`<section class="panel">${daily?dailyBar():''}<p class="eyebrow">${skills[skill][0]}</p>${body}</section>`);
