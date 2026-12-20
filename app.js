@@ -85,8 +85,10 @@ function feedback(skill,entry,title,explanation){
 function showFeedback(title,explanation,tone='good'){
  const container=screen.querySelector('.panel');
  for(const control of container.querySelectorAll('button,input'))control.disabled=true;
- container.insertAdjacentHTML('beforeend',`<div class="answer ${tone}" role="status"><strong>${title}</strong><p>${digits(explanation)}</p><p class="coach-tip"><b>${L('خطوة تساعدك:','A step that helps:')}</b> ${tips[currentAttempt.skill]??''}</p></div><div class="row"><button class="primary" id="continue">${daily?(nextTrack(state.history,daily.day,{skip:dailySkips(),startedAt:daily.startedAt})===undefined?L('ملخص الجلسة','Session summary'):L('السؤال التالي','Next question')):L('التمرين التالي','Next exercise')}</button><button id="review">${L('تقدّمك','Your progress')}</button>${currentAttempt.skill==='memory'?`<button id="memory-relearn">${L('راجع النبذة وجرّب تاني','Review the profile and try again')}</button>`:''}</div>${state.warning?`<p class="note">${L('لم نتمكن من حفظ هذه النتيجة على هذا الجهاز.','We could not save this result on this device.')}</p>`:''}`);
- on('continue',()=>daily?nextDaily():exercise(recommend()));
+ container.insertAdjacentHTML('beforeend',`<div class="answer ${tone}" role="status"><strong>${title}</strong><p>${digits(explanation)}</p><p class="coach-tip"><b>${L('خطوة تساعدك:','A step that helps:')}</b> ${tips[currentAttempt.skill]??''}</p></div><div class="row"><button class="primary" id="continue">${daily?(nextTrack(state.history,daily.day,{skip:dailySkips(),startedAt:daily.startedAt})===undefined?L('ملخص الجلسة','Session summary'):L('السؤال التالي','Next question')):L('السؤال التالي','Next question')}</button><button id="review">${L('تقدّمك','Your progress')}</button>${currentAttempt.skill==='memory'?`<button id="memory-relearn">${L('راجع النبذة وجرّب تاني','Review the profile and try again')}</button>`:''}</div>${state.warning?`<p class="note">${L('لم نتمكن من حفظ هذه النتيجة على هذا الجهاز.','We could not save this result on this device.')}</p>`:''}`);
+ // Outside the daily session, the next question stays in the exercise the user chose.
+ const skill=currentAttempt.skill;
+ on('continue',()=>daily?nextDaily():exercise(skill));
  on('review',progress);
  if(currentAttempt.skill==='memory'){const index=currentAttempt.memoryIndex;on('memory-relearn',()=>exercise('memory',{index}));}
  document.querySelector('#continue').focus();
